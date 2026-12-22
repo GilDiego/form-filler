@@ -1,0 +1,99 @@
+import { describe, expect, test } from 'vitest';
+import { addressScope, classifyForm, type FieldText, type Kind } from '../src/lib/classify';
+
+const field = (visible: string, more: Partial<FieldText> = {}): FieldText => ({
+  visible: visible ? [visible] : [],
+  internal: [],
+  autocomplete: '',
+  inputType: 'text',
+  ...more,
+});
+const kinds = (...labels: string[]) => classifyForm(labels.map((label) => field(label)));
+
+describe('one field at a time', () => {
+  test.each<[string, Kind | null]>([
+    ['Nombre(s) *', 'givenName'],
+    ['Nombre completo', 'fullName'],
+    ['Apellido materno', 'maternalSurname'],
+    ['Segundo apellido', 'maternalSurname'],
+    ['Apellidos', 'surnames'],
+    ['Apellido paterno y materno', 'surnames'],
+    ['Primer nombre', 'firstGivenName'],
+    ['Segundo nombre', 'otherGivenNames'],
+    ['Correo electrónico', 'email'],
+    ['Dirección de correo electrónico', 'email'],
+    ['Teléfono celular', 'phone'],
+    ['CURP', 'curp'],
+    ['RFC con homoclave', 'rfc'],
+    ['Nombre o razón social', 'legalName'],
+    ['Régimen fiscal', 'taxRegime'],
+    ['Uso de CFDI', 'cfdiUse'],
+    ['Fecha de nacimiento', 'birthDate'],
+    ['C.P.', 'postalCode'],
+    ['Colonia', 'neighborhood'],
+    ['Número exterior', 'exterior'],
+    ['No. int.', 'interior'],
+    ['Municipio / Alcaldía', 'city'],
+    ['Estado', 'state'],
+    ['First name', 'givenName'],
+    ['Last name', 'surnames'],
+    ['Zip code', 'postalCode'],
+    ['Dirección fiscal', 'streetLine'],
+  ])('%s → %s', (label, kind) => expect(kinds(label)).toEqual([kind]));
+
+  test.each([
+    'Nombre en la tarjeta',
+    'Número de tarjeta',
+    'CVV',
+    'Contraseña',
+    'Código de verificación',
+    'Código promocional: cupón',
+    'Buscar por nombre',
+    'Nombre de usuario',
+    'Nombre de la madre',
+    'Nombre de la empresa',
+    'Teléfono de emergencia',
+    'Estado civil',
+    'Entidad federativa de nacimiento',
+    'Comentarios',
+  ])('%s is left alone', (label) => expect(kinds(label)).toEqual([null]));
+});
+
+describe('the neighbours decide', () => {
+  test('"Nombre" alone is the full name', () => expect(kinds('Nombre', 'Correo')).toEqual(['fullName', 'email']));
+  test('"Nombre" next to surnames is the given name', () => {
+    expect(kinds('Nombre', 'Apellidos')).toEqual(['givenName', 'surnames']);
+  });
+  test('"Apellido" next to the maternal one is the paternal one', () => {
+    expect(kinds('Nombre', 'Apellido', 'Apellido materno')).toEqual(['givenName', 'paternalSurname', 'maternalSurname']);
+  });
+  test('"Calle" next to "Número" is only the street', () => expect(kinds('Calle', 'Número')).toEqual(['street', 'exterior']));
+  test('"Número" with no street is unknown', () => expect(kinds('Número')).toEqual([null]));
+});
+
+describe('which text to believe', () => {
+  test('a readable label beats the id', () => {
+    expect(classifyForm([field('Comentarios', { internal: ['curp'] })])).toEqual([null]);
+  });
+  test('the id works when nothing is readable', () => {
+    expect(classifyForm([field('', { internal: ['txtCodigoPostal'] })])).toEqual(['postalCode']);
+  });
+  test('autocomplete makes a vague label precise', () => {
+    expect(classifyForm([field('Nombre', { autocomplete: 'given-name' })])).toEqual(['givenName']);
+  });
+  test('a card field is never filled, whatever its label says', () => {
+    expect(classifyForm([field('Nombre completo', { autocomplete: 'cc-name' })])).toEqual([null]);
+  });
+  test('ids like user[name] do not block a readable label', () => {
+    expect(classifyForm([field('Nombre completo', { internal: ['user[name]'] })])).toEqual(['fullName']);
+  });
+});
+
+describe('home or tax address', () => {
+  test('the nearest heading wins', () => {
+    expect(addressScope(['Calle'], ['Domicilio fiscal', 'Datos de envío'], true)).toBe('fiscal');
+    expect(addressScope(['Calle'], ['Datos de envío', 'Facturación'], true)).toBe('home');
+  });
+  test('no clue in a form with tax fields: ask', () => expect(addressScope(['Calle'], [], true)).toBe('unclear'));
+  test('no clue and no tax fields: home', () => expect(addressScope(['Calle'], [], false)).toBe('home'));
+});

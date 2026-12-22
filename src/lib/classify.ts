@@ -1,0 +1,210 @@
+import { isPaternalSurname } from './paternal-surname';
+import type { AddressPart, DataKey } from './profile';
+import { normalize } from './text';
+
+/** What a field asks for. Some kinds are built from several saved values. */
+export type PersonKind =
+  | DataKey
+  | 'fullName'
+  | 'firstGivenName'
+  | 'otherGivenNames'
+  | 'surnames'
+  | 'phoneFull'
+  | 'birthDay'
+  | 'birthMonth'
+  | 'birthYear';
+export type AddressKind = AddressPart | 'streetLine';
+export type Kind = PersonKind | AddressKind;
+
+/** "Nombre" or "Apellido" alone: the other fields of the form decide what they mean. */
+type LooseKind = Kind | 'someName' | 'someSurname' | 'someNumber';
+
+const ADDRESS_KINDS: ReadonlySet<string> = new Set<AddressKind>([
+  'street',
+  'exterior',
+  'interior',
+  'neighborhood',
+  'postalCode',
+  'city',
+  'state',
+  'country',
+  'streetLine',
+]);
+
+export function isAddressKind(kind: Kind): kind is AddressKind {
+  return ADDRESS_KINDS.has(kind);
+}
+
+export interface FieldText {
+  /** What the person reads next to the field: label, aria-label, placeholder. */
+  visible: string[];
+  /** What only the code sees: name and id. */
+  internal: string[];
+  autocomplete: string;
+  inputType: string;
+}
+
+/** Cards, passwords, codes and searches are never filled. */
+const NEVER =
+  /\b(tarjeta|card|cc|cvv|cvc|cvv2|clabe|iban|nip|pin|password|passwd|contrasena|clave|otp|codigo de (verificacion|seguridad|confirmacion)|verification code|security code|one time|captcha|cupon|coupon|promo\w*|descuento|discount|search|buscar|busqueda)\b/;
+
+/** Data about someone or something else. */
+const SOMEONE_ELSE =
+  /\b(padre|madre|father|mother|tutor|conyuge|esposo|esposa|spouse|beneficiari[oa]|beneficiary|referencia|reference|emergencia|emergency|mascota|pet|empresa|company|compania|escuela|school|usuario|username|user name|user id|login|banco|bank|producto|product|archivo|file|destinatario|recipient|jefe|supervisor)\b/;
+
+const AUTOCOMPLETE: Record<string, LooseKind> = {
+  name: 'someName',
+  'given-name': 'givenName',
+  'additional-name': 'otherGivenNames',
+  'family-name': 'someSurname',
+  email: 'email',
+  tel: 'phone',
+  'tel-national': 'phone',
+  'tel-country-code': 'phoneCode',
+  bday: 'birthDate',
+  'bday-day': 'birthDay',
+  'bday-month': 'birthMonth',
+  'bday-year': 'birthYear',
+  sex: 'sex',
+  'street-address': 'streetLine',
+  'address-line1': 'streetLine',
+  'address-line2': 'interior',
+  'address-level1': 'state',
+  'address-level2': 'city',
+  'address-level3': 'neighborhood',
+  'postal-code': 'postalCode',
+  country: 'country',
+  'country-name': 'country',
+};
+
+/** First match wins, so specific rules go before general ones. */
+const RULES: ReadonlyArray<readonly [RegExp, LooseKind]> = [
+  [/\bcurp\b/, 'curp'],
+  [/\b(razon social|legal name|business name|denominacion social)\b/, 'legalName'],
+  [/\bregimen( fiscal)?\b|\btax regime\b/, 'taxRegime'],
+  [/\buso( del?)? cfdi\b|\bcfdi use\b/, 'cfdiUse'],
+  [/\brfc\b/, 'rfc'],
+  [/\b(correo|e ?mail|mail)\b/, 'email'],
+  [/\b(codigo de pais|country code|lada|phone code|dial code)\b/, 'phoneCode'],
+  [/\b(telefono|celular|movil|phone|mobile|whatsapp|tel|cel)\b/, 'phone'],
+
+  [/\b(dia|day)\b.*\b(nacimiento|birth)\b|\b(nacimiento|birth) (dia|day)\b/, 'birthDay'],
+  [/\b(mes|month)\b.*\b(nacimiento|birth)\b|\b(nacimiento|birth) (mes|month)\b/, 'birthMonth'],
+  [/\b(ano|year)\b.*\b(nacimiento|birth)\b|\b(nacimiento|birth) (ano|year)\b/, 'birthYear'],
+  [/\b(fecha( de)? nacimiento|fec nac|birth ?date|birth ?day|date of birth|dob)\b/, 'birthDate'],
+  [/\b(sexo|sex|genero|gender)\b/, 'sex'],
+  [/\b(nacionalidad|nationality|citizenship)\b/, 'nationality'],
+
+  [/\b(nombre completo|full ?name|nombres? y apellidos?|apellidos? y nombres?|first and last name)\b/, 'fullName'],
+  [/\bpaterno\b.*\bmaterno\b/, 'surnames'],
+  [/\b(apellido materno|segundo apellido|materno|maternal|second last ?name|mother s maiden name)\b/, 'maternalSurname'],
+  [/\b(ambos apellidos|apellidos)\b/, 'surnames'],
+  [/^(apellido|last ?name|surname|family name)$/, 'someSurname'],
+  [/\b(segundo nombre|middle ?name|otros nombres)\b/, 'otherGivenNames'],
+  [/\bprimer nombre\b/, 'firstGivenName'],
+  [/\b(nombre s|nombres|first ?name|given ?name)\b/, 'givenName'],
+  [/^(tu |your |su )?(nombre|name)$/, 'someName'],
+
+  [/\b(codigo postal|cod postal|c p|cp|zip|zip ?code|postal ?code|post ?code)\b/, 'postalCode'],
+  [/\b(colonia|fraccionamiento|asentamiento|neighborhood|neighbourhood|suburb)\b/, 'neighborhood'],
+  [/\b(numero|num|no|nro) (ext|exterior)\b|\bexterior\b|\bexternal number\b/, 'exterior'],
+  [/\b(numero|num|no|nro) (int|interior)\b|\binterior\b|\b(apartment|apt|suite|unit|departamento|depto)\b/, 'interior'],
+  [/\b(municipio|alcaldia|delegacion|ciudad|city|town|localidad)\b/, 'city'],
+  [/\b(estado|state|entidad federativa|province|provincia)\b/, 'state'],
+  [/\b(pais|country)\b/, 'country'],
+  [/\b(direccion|domicilio|address( line)? 1|street address|address)\b/, 'streetLine'],
+  [/\b(calle|street)\b/, 'street'],
+  [/^(numero|number|num|no)$/, 'someNumber'],
+];
+
+/** Texts about an address field that are not the address itself. */
+const NOT_ADDRESS = /\b(estado civil|marital|direccion ip|ip address|entre calles?|cross street|(lugar|estado|entidad|pais|ciudad|state|country|city|place)( federativa)? (de|of) (nacimiento|birth))\b/;
+
+function matchText(raw: string): LooseKind | null {
+  const text = normalize(raw);
+  if (!text || text.length > 80) return null;
+  if (NOT_ADDRESS.test(text)) return null;
+  if (isPaternalSurname(text)) return 'paternalSurname';
+  for (const [pattern, kind] of RULES) if (pattern.test(text)) return kind;
+  return null;
+}
+
+function firstMatch(texts: string[]): LooseKind | null {
+  for (const text of texts) {
+    const kind = matchText(text);
+    if (kind) return kind;
+  }
+  return null;
+}
+
+const isLoose = (kind: LooseKind) => kind === 'someName' || kind === 'someSurname' || kind === 'someNumber';
+
+function classifyLoose(field: FieldText): LooseKind | null {
+  const tokens = field.autocomplete.toLowerCase().split(/\s+/);
+  const everything = [...field.visible, ...field.internal].map(normalize);
+  if (field.inputType === 'password' || field.inputType === 'search') return null;
+  if (tokens.some((token) => token.startsWith('cc-') || token.includes('password') || token === 'one-time-code')) return null;
+  if (everything.some((text) => NEVER.test(text))) return null;
+  // An id like "user[name]" says little when the person can read "Nombre".
+  const hasVisibleText = field.visible.some((text) => normalize(text));
+  const meaningful = hasVisibleText ? field.visible : field.internal;
+  if (meaningful.some((text) => SOMEONE_ELSE.test(normalize(text)))) return null;
+
+  const auto = tokens.map((token) => AUTOCOMPLETE[token]).find(Boolean) ?? null;
+  const shown = firstMatch(field.visible);
+  // What the person reads wins: a field that says "Comments" must not get a CURP because of its id.
+  if (shown && !isLoose(shown)) return shown;
+  if (auto && !isLoose(auto)) return auto;
+  const internal = hasVisibleText && !shown ? null : firstMatch(field.internal);
+  if (internal && !isLoose(internal)) return internal;
+  if (shown ?? auto ?? internal) return shown ?? auto ?? internal;
+  if (field.inputType === 'email' && !hasVisibleText) return 'email';
+  if (field.inputType === 'tel' && !hasVisibleText) return 'phone';
+  return null;
+}
+
+/** Classifies the fields of one form together, because "Nombre" depends on its neighbours. */
+export function classifyForm(fields: FieldText[]): Array<Kind | null> {
+  const loose = fields.map(classifyLoose);
+  const has = (...kinds: LooseKind[]) => loose.some((kind) => kind !== null && kinds.includes(kind));
+  const surnameElsewhere = has('someSurname', 'surnames', 'paternalSurname', 'maternalSurname');
+  const maternalElsewhere = has('maternalSurname');
+  const separateNumber = has('exterior', 'someNumber');
+
+  return loose.map((kind): Kind | null => {
+    switch (kind) {
+      case 'someName':
+        return surnameElsewhere ? 'givenName' : 'fullName';
+      case 'someSurname':
+        return maternalElsewhere ? 'paternalSurname' : 'surnames';
+      case 'someNumber':
+        return has('street', 'streetLine') ? 'exterior' : null;
+      case 'streetLine':
+        return separateNumber ? 'street' : 'streetLine';
+      case 'street':
+        return separateNumber ? 'street' : 'streetLine';
+      default:
+        return kind;
+    }
+  });
+}
+
+export type Scope = 'home' | 'fiscal' | 'unclear';
+
+const FISCAL = /\b(fiscal|fiscales|facturacion|factura|tax|invoice)\b/;
+const HOME = /\b(envio|entrega|shipping|delivery|particular|personal|casa|home|residencia)\b/;
+
+/**
+ * Is this address field about the home or the tax address?
+ * `ownText` is the field itself, `sections` its headings from the nearest one outwards.
+ */
+export function addressScope(ownText: string[], sections: string[], formHasTaxFields: boolean): Scope {
+  for (const text of [ownText.join(' '), ...sections].map(normalize)) {
+    const fiscal = FISCAL.test(text);
+    const home = HOME.test(text);
+    if (fiscal && home) return 'unclear';
+    if (fiscal) return 'fiscal';
+    if (home) return 'home';
+  }
+  return formHasTaxFields ? 'unclear' : 'home';
+}
