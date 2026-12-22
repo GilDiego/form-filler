@@ -14,6 +14,8 @@ describe('one field at a time', () => {
   test.each<[string, Kind | null]>([
     ['Nombre(s) *', 'givenName'],
     ['Nombre completo', 'fullName'],
+    ['Apellido Paterno *', 'paternalSurname'],
+    ['Primer apellido', 'paternalSurname'],
     ['Apellido materno', 'maternalSurname'],
     ['Segundo apellido', 'maternalSurname'],
     ['Apellidos', 'surnames'],

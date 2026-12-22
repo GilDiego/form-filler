@@ -60,6 +60,12 @@ test('busy, unknown or too short fields are skipped', () => {
   expect(planFill(fields, ana, null).ready).toEqual([]);
 });
 
+test('typed birth dates and one-line addresses are filled', () => {
+  const born = { ...ana, data: { ...ana.data, birthDate: '1990-04-15' }, home: { street: 'Calle 1', exterior: '10', interior: '4' } };
+  const fields = [report({ kind: 'birthDate', hint: 'MM/DD/YYYY' }), report({ id: 1, kind: 'streetLine' })];
+  expect(planFill(fields, born, null).ready.map(({ value }) => value)).toEqual([{ id: 0, text: '04/15/1990' }, { id: 1, text: 'Calle 1 10 Int. 4' }]);
+});
+
 test('an export comes back the same', () => expect(parseProfiles(exportProfiles([ana]))).toEqual([ana]));
 
 test('other files are rejected and unknown keys dropped', () => {
