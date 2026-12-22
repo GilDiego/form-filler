@@ -1,0 +1,290 @@
+[
+ {
+  "id": "01",
+  "name": "Aguascalientes",
+  "prefixes": [
+   "20"
+  ]
+ },
+ {
+  "id": "02",
+  "name": "Baja California",
+  "prefixes": [
+   "21",
+   "22"
+  ]
+ },
+ {
+  "id": "03",
+  "name": "Baja California Sur",
+  "prefixes": [
+   "23"
+  ]
+ },
+ {
+  "id": "04",
+  "name": "Campeche",
+  "prefixes": [
+   "24"
+  ]
+ },
+ {
+  "id": "07",
+  "name": "Chiapas",
+  "prefixes": [
+   "29",
+   "30"
+  ]
+ },
+ {
+  "id": "08",
+  "name": "Chihuahua",
+  "prefixes": [
+   "31",
+   "32",
+   "33"
+  ]
+ },
+ {
+  "id": "09",
+  "name": "Ciudad de México",
+  "prefixes": [
+   "01",
+   "02",
+   "03",
+   "04",
+   "05",
+   "06",
+   "07",
+   "08",
+   "09",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16"
+  ]
+ },
+ {
+  "id": "05",
+  "name": "Coahuila",
+  "prefixes": [
+   "25",
+   "26",
+   "27"
+  ]
+ },
+ {
+  "id": "06",
+  "name": "Colima",
+  "prefixes": [
+   "28"
+  ]
+ },
+ {
+  "id": "10",
+  "name": "Durango",
+  "prefixes": [
+   "34",
+   "35"
+  ]
+ },
+ {
+  "id": "15",
+  "name": "Estado de México",
+  "prefixes": [
+   "50",
+   "51",
+   "52",
+   "53",
+   "54",
+   "55",
+   "56",
+   "57"
+  ]
+ },
+ {
+  "id": "11",
+  "name": "Guanajuato",
+  "prefixes": [
+   "36",
+   "37",
+   "38"
+  ]
+ },
+ {
+  "id": "12",
+  "name": "Guerrero",
+  "prefixes": [
+   "39",
+   "40",
+   "41"
+  ]
+ },
+ {
+  "id": "13",
+  "name": "Hidalgo",
+  "prefixes": [
+   "42",
+   "43"
+  ]
+ },
+ {
+  "id": "14",
+  "name": "Jalisco",
+  "prefixes": [
+   "44",
+   "45",
+   "46",
+   "47",
+   "48",
+   "49"
+  ]
+ },
+ {
+  "id": "16",
+  "name": "Michoacán",
+  "prefixes": [
+   "58",
+   "59",
+   "60",
+   "61"
+  ]
+ },
+ {
+  "id": "17",
+  "name": "Morelos",
+  "prefixes": [
+   "62"
+  ]
+ },
+ {
+  "id": "18",
+  "name": "Nayarit",
+  "prefixes": [
+   "63"
+  ]
+ },
+ {
+  "id": "19",
+  "name": "Nuevo León",
+  "prefixes": [
+   "64",
+   "65",
+   "66",
+   "67"
+  ]
+ },
+ {
+  "id": "20",
+  "name": "Oaxaca",
+  "prefixes": [
+   "68",
+   "69",
+   "70",
+   "71"
+  ]
+ },
+ {
+  "id": "21",
+  "name": "Puebla",
+  "prefixes": [
+   "72",
+   "73",
+   "74",
+   "75"
+  ]
+ },
+ {
+  "id": "22",
+  "name": "Querétaro",
+  "prefixes": [
+   "76"
+  ]
+ },
+ {
+  "id": "23",
+  "name": "Quintana Roo",
+  "prefixes": [
+   "77"
+  ]
+ },
+ {
+  "id": "24",
+  "name": "San Luis Potosí",
+  "prefixes": [
+   "78",
+   "79"
+  ]
+ },
+ {
+  "id": "25",
+  "name": "Sinaloa",
+  "prefixes": [
+   "80",
+   "81",
+   "82"
+  ]
+ },
+ {
+  "id": "26",
+  "name": "Sonora",
+  "prefixes": [
+   "83",
+   "84",
+   "85"
+  ]
+ },
+ {
+  "id": "27",
+  "name": "Tabasco",
+  "prefixes": [
+   "86"
+  ]
+ },
+ {
+  "id": "28",
+  "name": "Tamaulipas",
+  "prefixes": [
+   "87",
+   "88",
+   "89"
+  ]
+ },
+ {
+  "id": "29",
+  "name": "Tlaxcala",
+  "prefixes": [
+   "90"
+  ]
+ },
+ {
+  "id": "30",
+  "name": "Veracruz",
+  "prefixes": [
+   "91",
+   "92",
+   "93",
+   "94",
+   "95",
+   "96"
+  ]
+ },
+ {
+  "id": "31",
+  "name": "Yucatán",
+  "prefixes": [
+   "97"
+  ]
+ },
+ {
+  "id": "32",
+  "name": "Zacatecas",
+  "prefixes": [
+   "98",
+   "99"
+  ]
+ }
+]

@@ -230,10 +230,16 @@
   "unspecified": {
     "message": "I'd rather not say (won't autofill)"
   },
-  "otherCode": {
-    "message": "Other: type the code"
+  "k_references": {
+    "message": "Address references"
   },
-  "code": {
-    "message": "Code"
+  "referencesExample": {
+    "message": "Blue gate, across from the park"
+  },
+  "other": {
+    "message": "Other: type it"
+  },
+  "credits": {
+    "message": "Postal codes of Mexico: GeoNames, CC BY 4.0"
   }
 }

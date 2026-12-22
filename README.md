@@ -28,3 +28,7 @@ Needs Node.js.
 2. In `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose `.output/chrome-mv3`.
 
 `npm run check` runs every test.
+
+## Credits
+
+Postal codes and neighborhoods of Mexico: [GeoNames](https://www.geonames.org/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), grouped by state and with some state names shortened.

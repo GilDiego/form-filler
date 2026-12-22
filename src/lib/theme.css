@@ -10,8 +10,8 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, sans-serif; }
-input, select, button { font: inherit; color: inherit; }
-input:not([type='radio']), select { padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+input, select, textarea, button { font: inherit; color: inherit; }
+input:not([type='radio']), select, textarea { padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
 button { padding: 8px 14px; border: 1px solid var(--line); border-radius: 6px; background: transparent; cursor: pointer; }
 button.primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
 button:disabled { opacity: 0.45; cursor: default; }

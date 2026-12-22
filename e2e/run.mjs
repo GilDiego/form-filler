@@ -25,7 +25,7 @@ const url = `http://127.0.0.1:${server.address().port}/form.html`;
 const profile = {
   id: 'test', name: 'Test',
   data: { givenName: 'Ana', middleName: 'María', paternalSurname: 'López', maternalSurname: 'Ruiz', email: 'ana@example.test', phone: '9990000000', birthDate: '1990-04-15', gender: 'female', curp: 'XEXX900415MNEXXXA0', rfc: 'XAXX010101000' },
-  home: { street: 'Calle 1', exterior: '10', neighborhood: 'Centro', postalCode: '97000', city: 'Mérida', state: 'Yucatán' },
+  home: { street: 'Calle 1', exterior: '10', neighborhood: 'Centro', postalCode: '97000', city: 'Mérida', state: 'Yucatán', country: 'MX', references: 'Portón azul' },
   fiscal: { postalCode: '06000' },
 };
 
@@ -46,14 +46,52 @@ try {
   assert.equal(await options.$eval(field('Tel'), (element) => element.value), '999 123 4567');
   await options.click('summary');
   await options.$eval(field('Régimen'), (element) => (element.id = 'regime'));
-  await options.select('#regime', 'other');
+  await options.select('#regime', '__other');
   await options.type('#regime + input', '699');
+  // Address: control(part) is what is showing, a list or a box.
+  const home = (label) => `::-p-xpath(//*[@id="home"]//label[span[text()="${label}"]]/*[not(@hidden)][last()])`;
+  const text = (label) => options.$eval(home(label), (e) => (e.tagName === 'SELECT' ? (e.selectedOptions[0]?.text ?? '') : e.value));
+  const pick = (label, option) =>
+    options.$eval(home(label), (e, wanted) => {
+      e.selectedIndex = [...e.options].findIndex((o) => o.text === wanted || o.text.startsWith(`${wanted} (`) || o.text.startsWith(`${wanted}: `));
+      e.dispatchEvent(new Event('change', { bubbles: true }));
+    }, option);
+  const shows = async (label, expected) => {
+    for (let tries = 0; (await text(label)) !== expected && tries < 50; tries += 1) await new Promise((r) => setTimeout(r, 50));
+    assert.equal(await text(label), expected, label);
+  };
+  const listed = (label) => options.$eval(home(label), (e) => (e.tagName === 'SELECT' ? e.options.length - 2 : 0));
+  await pick('País', 'México');
+  await options.waitForSelector(home('Estado'));
+  await options.type(home('Código postal'), '97000');
+  await shows('Municipio o ciudad', 'Mérida');
+  await shows('Estado', 'Yucatán');
+  const few = await listed('Colonia');
+  await pick('Municipio o ciudad', 'Progreso');
+  await shows('Código postal', '');
+  await pick('Municipio o ciudad', 'Mérida');
+  await shows('Municipio o ciudad', 'Mérida');
+  const many = await listed('Colonia');
+  assert.ok(few > 0 && many > few, `${few} of ${many}`);
+  await pick('Colonia', 'Los Cocos');
+  await shows('Código postal', '97000');
+  await pick('Colonia', 'Otro');
+  await options.type(home('Colonia'), 'Mi colonia');
+  await options.type(home('Referencias del domicilio'), 'Portón azul');
+  console.log(`ok  the code gives state and city, narrows ${many} neighborhoods to ${few}, and any other can be typed`);
   await options.click('.save .primary');
-  await until(options, 'status', '.+');
+  await until(options, 'status', '^(Guardado|Saved)');
   const saved = await options.evaluate(async () => (await chrome.storage.local.get('store')).store);
   assert.deepEqual(saved.profiles[0].data, { givenName: 'Escrito', phoneCountry: 'MX', phone: '9991234567', taxRegime: '699' });
+  assert.deepEqual(saved.profiles[0].home, {
+    country: 'MX', postalCode: '97000', state: 'Yucatán', city: 'Mérida', neighborhood: 'Mi colonia', references: 'Portón azul',
+  });
+  await shows('Colonia', 'Mi colonia');
   await options.screenshot({ path: path.join(shots, 'options.png'), fullPage: true });
   await options.evaluate((p) => chrome.storage.local.set({ store: { profiles: [p, { ...p, id: 'b', name: 'Work', data: {} }], defaultId: 'test' } }), profile);
+  await pick('País', 'Estados Unidos');
+  await shows('Municipio o ciudad', '');
+  assert.equal(await listed('Estado'), 0);
   console.log('ok  data form opens on install and saves');
 
   const page = await browser.newPage();
@@ -98,7 +136,7 @@ try {
   assert.deepEqual(after, {
     ...before,
     n: 'Ana María', ap: 'López', am: 'Ruiz', cel: '9990000000', curp: profile.data.curp, born: '1990-04-15', sx: 'M',
-    st: 'Calle 1', ext: '10', state: '31', rfc: profile.data.rfc, cp: '06000', city: 'Mérida', col: 'Centro',
+    st: 'Calle 1', ext: '10', state: '31', country: 'MEX', refs: 'Portón azul', rfc: profile.data.rfc, cp: '06000', city: 'Mérida', col: 'Centro',
   });
   assert.equal(Number(/\d+/.exec(await read('count'))[0]), promised);
   console.log('ok  fills exactly the promised fields; hidden, card, comments and typed email untouched');

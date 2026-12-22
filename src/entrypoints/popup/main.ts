@@ -43,7 +43,7 @@ async function show() {
   const blocked = sum(frames.map(({ report }) => report.blockedFrames));
   plans = frames.map(({ frameId, report }) => ({
     frameId,
-    plan: profile ? planFill(report.fields, profile, unclearAs) : { ready: [], unclear: 0 },
+    plan: profile ? planFill(report.fields, profile, unclearAs, report.language) : { ready: [], unclear: 0 },
   }));
   const ready = plans.flatMap(({ plan }) => plan.ready);
 

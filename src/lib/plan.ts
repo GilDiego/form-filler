@@ -1,9 +1,8 @@
 import type { Kind } from './classify';
+import { countryName, matchCountry, type PageLanguage } from './country';
 import type { FieldReport, FillValue } from './messages';
-import { countryNames } from './phone';
 import type { Profile } from './profile';
-import { normalize } from './text';
-import { matchOption, valueFor, writtenDate, type Option } from './values';
+import { matchOption, valueFor, writtenDate } from './values';
 
 export interface PlannedField {
   kind: Kind;
@@ -17,7 +16,12 @@ export interface Plan {
 }
 
 /** Decides what goes in each field. Runs in the popup, so the page never sees the profile. */
-export function planFill(fields: FieldReport[], profile: Profile, unclearAs: 'home' | 'fiscal' | null): Plan {
+export function planFill(
+  fields: FieldReport[],
+  profile: Profile,
+  unclearAs: 'home' | 'fiscal' | null,
+  language: PageLanguage = 'es',
+): Plan {
   const plan: Plan = { ready: [], unclear: 0 };
   for (const field of fields) {
     if (field.kind === null || field.status !== 'empty') continue;
@@ -27,33 +31,29 @@ export function planFill(fields: FieldReport[], profile: Profile, unclearAs: 'ho
       if (unclearAs === null) continue;
       scope = unclearAs;
     }
-    const value = fieldValue(field, field.kind, valueFor(field.kind, profile, scope), profile);
+    const value = fieldValue(field, field.kind, valueFor(field.kind, profile, scope), profile, language);
     if (value) plan.ready.push({ kind: field.kind, value });
   }
   return plan;
 }
 
-function fieldValue(field: FieldReport, kind: Kind, text: string, profile: Profile): FillValue | null {
+function fieldValue(field: FieldReport, kind: Kind, text: string, profile: Profile, language: PageLanguage): FillValue | null {
   if (!text) return null;
   const { id } = field;
   if (field.options) {
-    const option = kind === 'phoneCode' ? matchPhoneCode(field.options, text, profile) : matchOption(field.options, text, kind);
+    // The country goes first, because "+1" alone could be the United States or Canada.
+    let option = -1;
+    if (kind === 'phoneCode') option = matchCountry(field.options, profile.data.phoneCountry ?? '', text);
+    if (kind === 'country') option = matchCountry(field.options, text);
+    if (option === -1) option = matchOption(field.options, kind === 'country' ? countryName(text, 'es') : text, kind);
     return option === -1 ? null : { id, option };
   }
   // Without a list there is no way to know the word, or the language, the page expects.
   if (kind === 'gender') return null;
-  const written = kind === 'birthDate' && field.inputType !== 'date' ? writtenDate(text, field.hint) : text;
+  let written = text;
+  if (kind === 'birthDate' && field.inputType !== 'date') written = writtenDate(text, field.hint);
+  if (kind === 'country') written = countryName(text, language);
   // A cut value would be a wrong one.
   if (!written || (field.maxLength > 0 && written.length > field.maxLength)) return null;
   return { id, text: written };
-}
-
-/** The country goes first, because "+1" alone could be the United States or Canada. */
-function matchPhoneCode(options: Option[], code: string, { data }: Profile): number {
-  const country = data.phoneCountry ?? '';
-  const names = countryNames(country).map(normalize);
-  const byCountry = options.findIndex(
-    ({ text, value }) => value.toUpperCase() === country || names.some((name) => normalize(text).startsWith(name)),
-  );
-  return byCountry === -1 ? matchOption(options, code, 'phoneCode') : byCountry;
 }

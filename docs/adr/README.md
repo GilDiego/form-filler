@@ -13,3 +13,4 @@ A decision that changes is never edited away: write a new ADR and mark the old o
 | [0002](0002-own-extension-with-wxt.md) | Own Chrome extension, with TypeScript and WXT | Accepted |
 | [0003](0003-local-data-minimal-permissions.md) | Data stays local, access only on click | Accepted |
 | [0004](0004-phone-library-and-sat-lists.md) | Phone library and built-in SAT lists | Accepted |
+| [0005](0005-linked-address-lists.md) | Linked address lists for Mexico, from GeoNames | Accepted |

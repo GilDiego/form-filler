@@ -230,10 +230,16 @@
   "unspecified": {
     "message": "No especificado (no se autollena)"
   },
-  "otherCode": {
-    "message": "Otro: escribir la clave"
+  "k_references": {
+    "message": "Referencias del domicilio"
   },
-  "code": {
-    "message": "Clave"
+  "referencesExample": {
+    "message": "Portón azul, frente al parque"
+  },
+  "other": {
+    "message": "Otro: escribirlo"
+  },
+  "credits": {
+    "message": "Códigos postales de México: GeoNames, CC BY 4.0"
   }
 }

@@ -42,6 +42,8 @@ describe('one field at a time', () => {
     ['Last name', 'surnames'],
     ['Zip code', 'postalCode'],
     ['Dirección fiscal', 'streetLine'],
+    ['Referencias del domicilio', 'references'],
+    ['Indicaciones para la entrega', 'references'],
   ])('%s → %s', (label, kind) => expect(kinds(label)).toEqual([kind]));
 
   test.each([
@@ -59,6 +61,10 @@ describe('one field at a time', () => {
     'Estado civil',
     'Entidad federativa de nacimiento',
     'Comentarios',
+    'Referencia',
+    'Referencias personales',
+    'Nombre de la referencia',
+    'Referencia de pago',
   ])('%s is left alone', (label) => expect(kinds(label)).toEqual([null]));
 });
 
@@ -75,6 +81,10 @@ describe('the neighbours decide', () => {
     expect(kinds('Nombre', 'Apellido', 'Apellido materno')).toEqual(['givenName', 'paternalSurname', 'maternalSurname']);
   });
   test('"Calle" next to "Número" is only the street', () => expect(kinds('Calle', 'Número')).toEqual(['street', 'exterior']));
+  test('"Referencias" is about the address only next to a street', () => {
+    expect(kinds('Calle', 'Referencias')).toEqual(['streetLine', 'references']);
+    expect(classifyForm([field('Calle'), field('', { visible: ['Referencias', 'Frente a la escuela'] })])[1]).toBe('references');
+  });
   test('"Número" with no street is unknown', () => expect(kinds('Número')).toEqual([null]));
 });
 

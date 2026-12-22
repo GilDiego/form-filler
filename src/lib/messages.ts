@@ -1,4 +1,5 @@
 import type { Kind, Scope } from './classify';
+import type { PageLanguage } from './country';
 
 /** What the page tells the popup about each field. Never includes what is typed in it. */
 export interface FieldReport {
@@ -14,6 +15,8 @@ export interface FieldReport {
 }
 
 export interface ScanReport {
+  /** Of the page: decides between "México" and "Mexico". */
+  language: PageLanguage;
   fields: FieldReport[];
   hidden: number;
   /** Frames from another site, which the extension is not allowed to read. */

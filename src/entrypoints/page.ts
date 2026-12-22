@@ -188,6 +188,7 @@ function scan(): ScanReport {
   }
 
   return {
+    language: document.documentElement.lang.toLowerCase().startsWith('en') ? 'en' : 'es',
     fields: fields.map((field, id) => ({
       id,
       ...reports.get(field)!,

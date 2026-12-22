@@ -9,19 +9,14 @@ import {
   mergeProfiles,
   newProfile,
   parseProfiles,
-  type AddressPart,
   type DataKey,
   type Profile,
   type Store,
 } from '../../lib/profile';
 import { CFDI_USES, TAX_REGIMES, type Catalog } from '../../lib/sat';
+import { AddressForm } from './address';
+import { ListInput, createSelect, simple, type Input } from './inputs';
 import { loadStore, saveStore } from '../../lib/store';
-
-/** One piece of data in the form, whatever controls it needs. */
-interface Input {
-  elements: HTMLElement[];
-  value: string;
-}
 
 const select = byId('profile', HTMLSelectElement);
 const isDefault = byId('default', HTMLInputElement);
@@ -34,50 +29,7 @@ const file = byId('file', HTMLInputElement);
 let store: Store;
 let current: Profile;
 
-function createSelect(options: ReadonlyArray<readonly [value: string, text: string]>): HTMLSelectElement {
-  const input = document.createElement('select');
-  input.append(new Option('', ''), ...options.map(([value, text]) => new Option(text, value)));
-  return input;
-}
-
-const OTHER = 'other';
-
-/** The SAT list plus a box for a code that is not in it. */
-function createCodeInput(catalog: Catalog, label: string): Input {
-  const list = createSelect([...catalog.map(([code, name]) => [code, `${code} · ${name}`] as const), [OTHER, t('otherCode')]]);
-  const box = document.createElement('input');
-  box.placeholder = t('code');
-  box.setAttribute('aria-label', `${label}: ${t('code')}`);
-  box.hidden = true;
-  list.addEventListener('change', () => {
-    box.hidden = list.value !== OTHER;
-    if (!box.hidden) box.focus();
-  });
-  return {
-    elements: [list, box],
-    get value() {
-      return list.value === OTHER ? box.value.trim().toUpperCase() : list.value;
-    },
-    set value(code) {
-      const listed = !code || catalog.some(([known]) => known === code);
-      list.value = listed ? code : OTHER;
-      box.value = listed ? '' : code;
-      box.hidden = listed;
-    },
-  };
-}
-
-function simple(element: HTMLInputElement | HTMLSelectElement): Input {
-  return {
-    elements: [element],
-    get value() {
-      return element.value.trim();
-    },
-    set value(text) {
-      element.value = text;
-    },
-  };
-}
+const catalogChoices = (catalog: Catalog) => catalog.map(([code, name]) => [code, `${code} · ${name}`] as const);
 
 const phoneCountry = createSelect(phoneCountries(browser.i18n.getUILanguage()).map(({ id, label }) => [id, label]));
 
@@ -104,7 +56,7 @@ function createPhoneInput(): Input {
   };
 }
 
-function createInput(key: DataKey | AddressPart): Input {
+function createInput(key: DataKey): Input {
   switch (key) {
     case 'phoneCountry':
       return simple(phoneCountry);
@@ -119,9 +71,9 @@ function createInput(key: DataKey | AddressPart): Input {
         ]),
       );
     case 'taxRegime':
-      return createCodeInput(TAX_REGIMES, kindLabel(key));
+      return new ListInput(kindLabel(key), catalogChoices(TAX_REGIMES));
     case 'cfdiUse':
-      return createCodeInput(CFDI_USES, kindLabel(key));
+      return new ListInput(kindLabel(key), catalogChoices(CFDI_USES));
     default: {
       const input = document.createElement('input');
       input.type = key === 'birthDate' ? 'date' : key === 'email' ? 'email' : 'text';
@@ -130,7 +82,7 @@ function createInput(key: DataKey | AddressPart): Input {
   }
 }
 
-function addInputs<K extends DataKey | AddressPart>(container: string, keys: readonly K[]): Map<K, Input> {
+function addInputs<K extends DataKey>(container: string, keys: readonly K[]): Map<K, Input> {
   const inputs = new Map<K, Input>();
   for (const key of keys) {
     const label = document.createElement('label');
@@ -148,8 +100,8 @@ function addInputs<K extends DataKey | AddressPart>(container: string, keys: rea
 
 translatePage();
 const dataInputs = new Map<DataKey, Input>([...addInputs('person', PERSON_KEYS), ...addInputs('mexico', MEXICO_KEYS)]);
-const homeInputs = addInputs('home', ADDRESS_PARTS);
-const fiscalInputs = addInputs('fiscal', ADDRESS_PARTS);
+const home = new AddressForm('home', ADDRESS_PARTS);
+const fiscal = new AddressForm('fiscal', ADDRESS_PARTS.filter((part) => part !== 'references'));
 
 function read<K extends string>(inputs: Map<K, Input>): Partial<Record<K, string>> {
   const values: Partial<Record<K, string>> = {};
@@ -167,16 +119,16 @@ function show(profile: Profile) {
   isDefault.checked = defaultProfile(store)?.id === profile.id;
   nameInput.value = profile.name;
   write(dataInputs, profile.data);
-  write(homeInputs, profile.home);
-  write(fiscalInputs, profile.fiscal);
+  home.value = profile.home;
+  fiscal.value = profile.fiscal;
   status.textContent = '';
 }
 
 async function saveForm() {
   current.name = nameInput.value.trim() || current.name;
   current.data = read(dataInputs);
-  current.home = read(homeInputs);
-  current.fiscal = read(fiscalInputs);
+  current.home = home.value;
+  current.fiscal = fiscal.value;
   await saveStore(store);
 }
 
@@ -230,7 +182,8 @@ async function start() {
     show(defaultProfile(store)!);
   });
   byId('copy', HTMLButtonElement).addEventListener('click', () => {
-    write(fiscalInputs, read(homeInputs));
+    const { references: _, ...address } = home.value;
+    fiscal.value = address;
     status.textContent = t('unsaved');
   });
   byId('export', HTMLButtonElement).addEventListener('click', async () => {

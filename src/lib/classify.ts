@@ -15,8 +15,8 @@ export type PersonKind =
 export type AddressKind = AddressPart | 'streetLine';
 export type Kind = PersonKind | AddressKind;
 
-/** "Nombre" or "Apellido" alone: the other fields of the form decide what they mean. */
-type LooseKind = Kind | 'someName' | 'someSurname' | 'someNumber';
+/** "Nombre", "Apellido" or "Referencia" alone: the other fields of the form decide what they mean. */
+type LooseKind = Kind | 'someName' | 'someSurname' | 'someNumber' | 'someReference';
 
 const ADDRESS_KINDS: ReadonlySet<string> = new Set<AddressKind>([
   'street',
@@ -27,6 +27,7 @@ const ADDRESS_KINDS: ReadonlySet<string> = new Set<AddressKind>([
   'city',
   'state',
   'country',
+  'references',
   'streetLine',
 ]);
 
@@ -50,6 +51,11 @@ const NEVER =
 /** Data about someone or something else. */
 const SOMEONE_ELSE =
   /\b(padre|madre|father|mother|tutor|conyuge|esposo|esposa|spouse|beneficiari[oa]|beneficiary|referencia|reference|emergencia|emergency|mascota|pet|empresa|company|compania|escuela|school|usuario|username|user name|user id|login|banco|bank|producto|product|archivo|file|destinatario|recipient|jefe|supervisor)\b/;
+
+/** How to find the house ("blue gate, by the park"), not a person who recommends you. */
+const ADDRESS_REFERENCES =
+  /\breferencias? (de |del |de la |para )?(domicilio|direccion|ubicacion|entrega|envio|llegar)\b|\bpunto de referencia\b|\b(indicaciones|instrucciones) (de|para)( la)? entrega\b|\b(delivery (instructions|notes)|address references?|landmark)\b/;
+const SOME_REFERENCE = /^referencias?( s)?$/;
 
 const AUTOCOMPLETE: Record<string, LooseKind> = {
   name: 'someName',
@@ -78,6 +84,8 @@ const AUTOCOMPLETE: Record<string, LooseKind> = {
 
 /** First match wins, so specific rules go before general ones. */
 const RULES: ReadonlyArray<readonly [RegExp, LooseKind]> = [
+  [ADDRESS_REFERENCES, 'references'],
+  [SOME_REFERENCE, 'someReference'],
   [/\bcurp\b/, 'curp'],
   [/\b(razon social|legal name|business name|denominacion social)\b/, 'legalName'],
   [/\bregimen( fiscal)?\b|\btax regime\b/, 'taxRegime'],
@@ -136,7 +144,7 @@ function firstMatch(texts: string[]): LooseKind | null {
   return null;
 }
 
-const isLoose = (kind: LooseKind) => kind === 'someName' || kind === 'someSurname' || kind === 'someNumber';
+const isLoose = (kind: LooseKind) => kind === 'someName' || kind === 'someSurname' || kind === 'someNumber' || kind === 'someReference';
 
 function classifyLoose(field: FieldText): LooseKind | null {
   const tokens = field.autocomplete.toLowerCase().split(/\s+/);
@@ -147,7 +155,9 @@ function classifyLoose(field: FieldText): LooseKind | null {
   // An id like "user[name]" says little when the person can read "Nombre".
   const hasVisibleText = field.visible.some((text) => normalize(text));
   const meaningful = hasVisibleText ? field.visible : field.internal;
-  if (meaningful.some((text) => SOMEONE_ELSE.test(normalize(text)))) return null;
+  // "Referencias" often comes with an example like "in front of the school".
+  const aboutTheAddress = meaningful.map(normalize).some((text) => ADDRESS_REFERENCES.test(text) || SOME_REFERENCE.test(text));
+  if (!aboutTheAddress && meaningful.some((text) => SOMEONE_ELSE.test(normalize(text)))) return null;
 
   const auto = tokens.map((token) => AUTOCOMPLETE[token]).find(Boolean) ?? null;
   const shown = firstMatch(field.visible);
@@ -182,6 +192,8 @@ export function classifyForm(fields: FieldText[]): Array<Kind | null> {
         return maternalElsewhere ? 'paternalSurname' : 'surnames';
       case 'someNumber':
         return has('street', 'streetLine') ? 'exterior' : null;
+      case 'someReference':
+        return has('street', 'streetLine') ? 'references' : null;
       case 'streetLine':
         return separateNumber ? 'street' : 'streetLine';
       case 'street':

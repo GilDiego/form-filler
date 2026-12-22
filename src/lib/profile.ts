@@ -1,14 +1,16 @@
+import { countryId } from './country';
 import { countryFromCode, phoneDigits } from './phone';
 
 export const ADDRESS_PARTS = [
+  'country',
+  'postalCode',
+  'state',
+  'city',
+  'neighborhood',
   'street',
   'exterior',
   'interior',
-  'neighborhood',
-  'postalCode',
-  'city',
-  'state',
-  'country',
+  'references',
 ] as const;
 export type AddressPart = (typeof ADDRESS_PARTS)[number];
 export type Address = Partial<Record<AddressPart, string>>;
@@ -69,6 +71,12 @@ function pickText<K extends string>(value: unknown, keys: readonly K[]): Partial
   return picked;
 }
 
+function readAddress(value: unknown): Address {
+  const address = pickText(value, ADDRESS_PARTS);
+  if (address.country) address.country = countryId(address.country);
+  return address;
+}
+
 /** Reads saved or imported data, including what the first version saved. Null when it is not a profile. */
 export function readProfile(item: unknown): Profile | null {
   if (!isRecord(item) || typeof item.id !== 'string' || !item.id || typeof item.name !== 'string') return null;
@@ -77,13 +85,7 @@ export function readProfile(item: unknown): Profile | null {
   if (!data.phoneCountry && old.phoneCode) data.phoneCountry = countryFromCode(old.phoneCode);
   if (!data.gender && old.sex) data.gender = old.sex === 'Femenino' ? 'female' : 'male';
   if (data.phone) data.phone = phoneDigits(data.phone);
-  return {
-    id: item.id,
-    name: item.name,
-    data,
-    home: pickText(item.home, ADDRESS_PARTS),
-    fiscal: pickText(item.fiscal, ADDRESS_PARTS),
-  };
+  return { id: item.id, name: item.name, data, home: readAddress(item.home), fiscal: readAddress(item.fiscal) };
 }
 
 const EXPORT_FORMAT = 'form-filler-profiles';

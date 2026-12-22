@@ -18,11 +18,6 @@ export function callingCode(country: string | undefined): string {
   return country && isSupportedCountry(country) ? `+${getCountryCallingCode(country)}` : '';
 }
 
-/** Several countries share a code, so a list may name them: "Canada +1". */
-export function countryNames(country: string): string[] {
-  return ['es', 'en'].flatMap((language) => new Intl.DisplayNames(language, { type: 'region' }).of(country) ?? []);
-}
-
 export function phoneDigits(text: string): string {
   return text.replace(/\D/g, '');
 }
