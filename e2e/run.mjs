@@ -144,6 +144,8 @@ try {
   console.log('ok  counts 7 hidden and asks which address');
   assert.match(await page.$eval('#n', (element) => element.style.outline), /rgb\(22, 163, 74\)/);
   assert.match(await page.$eval('#card', (element) => element.style.outline), /rgb\(234, 179, 8\)/);
+  assert.equal(await page.$eval('#search', (element) => element.style.outline), '');
+  assert.match(await read('count'), / 19 /);
   assert.equal(await page.evaluate(() => scrollY), 0);
 
   await popup.click('input[value=fiscal]');

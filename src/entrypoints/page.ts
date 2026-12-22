@@ -11,6 +11,10 @@ interface Field {
 }
 
 const NOT_FIELDS = new Set(['hidden', 'submit', 'button', 'reset', 'image', 'file', 'checkbox', 'range', 'color']);
+/** Search boxes are not part of any form to fill, so they are not even counted. */
+const SEARCH = '[type="search"], [role="searchbox"], [name="q"], [role="search"] *, search *, form[action*="search"] *';
+/** "I'm not a robot" boxes: there is nothing to fill in them. */
+const CAPTCHA = /recaptcha|hcaptcha|challenges\.cloudflare/;
 const GREEN = '#16a34a';
 const YELLOW = '#eab308';
 
@@ -20,7 +24,7 @@ function findControls(root: Document | ShadowRoot): Control[] {
   const found: Control[] = [];
   for (const element of root.querySelectorAll('*')) {
     if (element instanceof HTMLInputElement ? !NOT_FIELDS.has(element.type) : element instanceof HTMLSelectElement || element instanceof HTMLTextAreaElement) {
-      found.push(element as Control);
+      if (!element.matches(SEARCH)) found.push(element as Control);
     }
     if (element.shadowRoot) found.push(...findControls(element.shadowRoot));
   }
@@ -104,6 +108,11 @@ function describe({ control, radios }: Field): FieldText {
     autocomplete: control.getAttribute('autocomplete') ?? '',
     inputType: control.type,
   };
+}
+
+/** Magento shops write the date order only for their own scripts: {"dateFormat":"dd\/MM\/y"}. */
+function scriptedDateFormat(control: Control): string {
+  return /"dateFormat":"([^"]+)"/.exec(control.getAttribute('data-validate') ?? '')?.[1] ?? '';
 }
 
 /** Headings of the sections around a field, nearest first. */
@@ -192,14 +201,14 @@ function scan(): ScanReport {
     fields: fields.map((field, id) => ({
       id,
       ...reports.get(field)!,
-      hint: [field.control.getAttribute('placeholder') ?? '', ...labelTexts(field.control)].join(' '),
+      hint: [field.control.getAttribute('placeholder') ?? '', ...labelTexts(field.control), scriptedDateFormat(field.control)].join(' '),
       options: optionsOf(field),
       maxLength: field.control instanceof HTMLSelectElement ? -1 : field.control.maxLength,
       inputType: field.control.type,
       status: isEmpty(field) && !isLocked(field) ? 'empty' : 'busy',
     })),
     hidden: all.length - fields.length,
-    blockedFrames: [...document.querySelectorAll('iframe')].filter((frame) => !frame.contentDocument && isVisible(frame)).length,
+    blockedFrames: [...document.querySelectorAll('iframe')].filter((frame) => !frame.contentDocument && !CAPTCHA.test(frame.src) && isVisible(frame)).length,
   };
 }
 

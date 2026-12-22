@@ -146,6 +146,13 @@ function firstMatch(texts: string[]): LooseKind | null {
 
 const isLoose = (kind: LooseKind) => kind === 'someName' || kind === 'someSurname' || kind === 'someNumber' || kind === 'someReference';
 
+/** A vague label can only be made more precise, not contradicted: "Apellido" is never a middle name. */
+function canMean(shown: LooseKind | null, precise: LooseKind): boolean {
+  if (shown === 'someName') return precise === 'givenName' || precise === 'fullName';
+  if (shown === 'someSurname') return precise === 'paternalSurname' || precise === 'maternalSurname' || precise === 'surnames';
+  return true;
+}
+
 function classifyLoose(field: FieldText): LooseKind | null {
   const tokens = field.autocomplete.toLowerCase().split(/\s+/);
   const everything = [...field.visible, ...field.internal].map(normalize);
@@ -163,9 +170,11 @@ function classifyLoose(field: FieldText): LooseKind | null {
   const shown = firstMatch(field.visible);
   // What the person reads wins: a field that says "Comments" must not get a CURP because of its id.
   if (shown && !isLoose(shown)) return shown;
-  if (auto && !isLoose(auto)) return auto;
+  if (auto && !isLoose(auto) && canMean(shown, auto)) return auto;
   const internal = hasVisibleText && !shown ? null : firstMatch(field.internal);
-  if (internal && !isLoose(internal)) return internal;
+  // Sites in Spanish keep ids like "firstname" for a "Nombre" that wants every given name.
+  if (shown === 'someName' && internal === 'firstGivenName') return 'givenName';
+  if (internal && !isLoose(internal) && canMean(shown, internal)) return internal;
   if (shown ?? auto ?? internal) return shown ?? auto ?? internal;
   if (field.inputType === 'email' && !hasVisibleText) return 'email';
   if (field.inputType === 'tel' && !hasVisibleText) return 'phone';

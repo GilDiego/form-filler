@@ -101,6 +101,12 @@ describe('which text to believe', () => {
   test('a card field is never filled, whatever its label says', () => {
     expect(classifyForm([field('Nombre completo', { autocomplete: 'cc-name' })])).toEqual([null]);
   });
+  test('"Nombre" wants every given name even when its id is "firstname"', () => {
+    const paternal = field('Apellido', { internal: ['middlename'] });
+    const kindsFound = classifyForm([field('Nombre', { internal: ['firstname'] }), paternal, field('Apellido materno', { internal: ['lastname'] })]);
+    expect(kindsFound[0]).toBe('givenName');
+    expect(kindsFound[2]).toBe('maternalSurname');
+  });
   test('ids like user[name] do not block a readable label', () => {
     expect(classifyForm([field('Nombre completo', { internal: ['user[name]'] })])).toEqual(['fullName']);
   });

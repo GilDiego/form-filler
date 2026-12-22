@@ -44,6 +44,8 @@ test('date hints', () => {
   expect(dateOrder('dd/mm/aaaa')).toBe('dmy');
   expect(dateOrder('MM/DD/YYYY')).toBe('mdy');
   expect(dateOrder('aaaa-mm-dd')).toBe('ymd');
+  expect(dateOrder('Fecha de nacimiento dd\\/MM\\/y')).toBe('dmy');
+  expect(dateOrder('Date of birth M\\/d\\/y')).toBe('mdy');
   expect(dateOrder('')).toBe('dmy');
 });
 

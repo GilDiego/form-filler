@@ -45,8 +45,8 @@ export function valueFor(kind: Kind, profile: Profile, scope: 'home' | 'fiscal')
 
 /** Reads the order from a hint like "MM/DD/YYYY" or "dd/mm/aaaa". Day first when there is none. */
 export function dateOrder(hint: string): DateOrder {
-  if (/m{1,2}\W+d{1,2}\W+[ya]{2,4}/i.test(hint)) return 'mdy';
-  if (/[ya]{4}\W+m{1,2}\W+d{1,2}/i.test(hint)) return 'ymd';
+  if (/m{1,2}\W+d{1,2}\W+[ya]{1,4}/i.test(hint)) return 'mdy';
+  if (/\b[ya]{1,4}\W+m{1,2}\W+d{1,2}/i.test(hint)) return 'ymd';
   return 'dmy';
 }
 
