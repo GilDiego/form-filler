@@ -1,3 +1,30 @@
 # Form Filler
 
-Chrome extension that marks, counts and fills the visible personal-data fields of a page.
+Chrome extension that marks, counts and fills the visible personal-data fields of a page. English and Spanish, with a section for Mexican data (CURP, RFC, tax address).
+
+1. Click the icon: fields to fill turn green, the rest yellow, and the popup says `8 of 10 visible · Hidden, left alone: 3`.
+2. Click **Fill**. Hidden fields, fields with text, cards and passwords are left alone. Nothing is ever submitted.
+3. Close the popup and the marks go away.
+
+It can hold several profiles; each Chrome profile keeps its own default.
+
+## Privacy
+
+- Data stays in this Chrome profile's local storage. No server, no sync, no analytics.
+- It is not encrypted: someone with access to your computer user could read it.
+- A page can read what is filled in it, even before you submit the form.
+- The extension can only read a tab after you click its icon there.
+
+## Limits
+
+- Hidden-field detection covers the usual tricks (transparent, tiny, off-screen, clipped, covered), not every possible one.
+- Fields in frames from another site, and lists that are not real `<select>` elements, are not filled.
+
+## Install from source
+
+Needs Node.js.
+
+1. `npm install` and `npm run build`.
+2. In `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose `.output/chrome-mv3`.
+
+`npm run check` runs every test.
