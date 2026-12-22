@@ -1,3 +1,5 @@
+import { countryFromCode, phoneDigits } from './phone';
+
 export const ADDRESS_PARTS = [
   'street',
   'exterior',
@@ -13,13 +15,14 @@ export type Address = Partial<Record<AddressPart, string>>;
 
 export const PERSON_KEYS = [
   'givenName',
+  'middleName',
   'paternalSurname',
   'maternalSurname',
   'email',
-  'phoneCode',
+  'phoneCountry',
   'phone',
   'birthDate',
-  'sex',
+  'gender',
   'nationality',
 ] as const;
 export type PersonKey = (typeof PERSON_KEYS)[number];
@@ -66,6 +69,23 @@ function pickText<K extends string>(value: unknown, keys: readonly K[]): Partial
   return picked;
 }
 
+/** Reads saved or imported data, including what the first version saved. Null when it is not a profile. */
+export function readProfile(item: unknown): Profile | null {
+  if (!isRecord(item) || typeof item.id !== 'string' || !item.id || typeof item.name !== 'string') return null;
+  const data: Profile['data'] = pickText(item.data, [...PERSON_KEYS, ...MEXICO_KEYS]);
+  const old = pickText(item.data, ['phoneCode', 'sex']);
+  if (!data.phoneCountry && old.phoneCode) data.phoneCountry = countryFromCode(old.phoneCode);
+  if (!data.gender && old.sex) data.gender = old.sex === 'Femenino' ? 'female' : 'male';
+  if (data.phone) data.phone = phoneDigits(data.phone);
+  return {
+    id: item.id,
+    name: item.name,
+    data,
+    home: pickText(item.home, ADDRESS_PARTS),
+    fiscal: pickText(item.fiscal, ADDRESS_PARTS),
+  };
+}
+
 const EXPORT_FORMAT = 'form-filler-profiles';
 
 export function exportProfiles(profiles: Profile[]): string {
@@ -85,14 +105,9 @@ export function parseProfiles(json: string): Profile[] | null {
 
   const profiles: Profile[] = [];
   for (const item of file.profiles as unknown[]) {
-    if (!isRecord(item) || typeof item.id !== 'string' || !item.id || typeof item.name !== 'string') return null;
-    profiles.push({
-      id: item.id,
-      name: item.name,
-      data: pickText(item.data, [...PERSON_KEYS, ...MEXICO_KEYS]),
-      home: pickText(item.home, ADDRESS_PARTS),
-      fiscal: pickText(item.fiscal, ADDRESS_PARTS),
-    });
+    const profile = readProfile(item);
+    if (!profile) return null;
+    profiles.push(profile);
   }
   return profiles;
 }

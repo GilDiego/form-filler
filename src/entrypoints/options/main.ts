@@ -1,4 +1,5 @@
 import { byId, kindLabel, t, translatePage } from '../../lib/i18n';
+import { formatPhone, phoneCountries, phoneDigits } from '../../lib/phone';
 import {
   ADDRESS_PARTS,
   MEXICO_KEYS,
@@ -13,9 +14,14 @@ import {
   type Profile,
   type Store,
 } from '../../lib/profile';
+import { CFDI_USES, TAX_REGIMES, type Catalog } from '../../lib/sat';
 import { loadStore, saveStore } from '../../lib/store';
 
-type Input = HTMLInputElement | HTMLSelectElement;
+/** One piece of data in the form, whatever controls it needs. */
+interface Input {
+  elements: HTMLElement[];
+  value: string;
+}
 
 const select = byId('profile', HTMLSelectElement);
 const isDefault = byId('default', HTMLInputElement);
@@ -28,18 +34,100 @@ const file = byId('file', HTMLInputElement);
 let store: Store;
 let current: Profile;
 
-function createInput(key: DataKey | AddressPart): Input {
-  if (key === 'sex') {
-    const input = document.createElement('select');
-    input.append(new Option('', ''), new Option(t('male'), 'Masculino'), new Option(t('female'), 'Femenino'));
-    return input;
-  }
-  const input = document.createElement('input');
-  input.type = key === 'birthDate' ? 'date' : key === 'email' ? 'email' : key === 'phone' ? 'tel' : 'text';
-  if (key === 'phoneCode') input.placeholder = '+52';
-  if (key === 'taxRegime') input.placeholder = '612';
-  if (key === 'cfdiUse') input.placeholder = 'G03';
+function createSelect(options: ReadonlyArray<readonly [value: string, text: string]>): HTMLSelectElement {
+  const input = document.createElement('select');
+  input.append(new Option('', ''), ...options.map(([value, text]) => new Option(text, value)));
   return input;
+}
+
+const OTHER = 'other';
+
+/** The SAT list plus a box for a code that is not in it. */
+function createCodeInput(catalog: Catalog, label: string): Input {
+  const list = createSelect([...catalog.map(([code, name]) => [code, `${code} · ${name}`] as const), [OTHER, t('otherCode')]]);
+  const box = document.createElement('input');
+  box.placeholder = t('code');
+  box.setAttribute('aria-label', `${label}: ${t('code')}`);
+  box.hidden = true;
+  list.addEventListener('change', () => {
+    box.hidden = list.value !== OTHER;
+    if (!box.hidden) box.focus();
+  });
+  return {
+    elements: [list, box],
+    get value() {
+      return list.value === OTHER ? box.value.trim().toUpperCase() : list.value;
+    },
+    set value(code) {
+      const listed = !code || catalog.some(([known]) => known === code);
+      list.value = listed ? code : OTHER;
+      box.value = listed ? '' : code;
+      box.hidden = listed;
+    },
+  };
+}
+
+function simple(element: HTMLInputElement | HTMLSelectElement): Input {
+  return {
+    elements: [element],
+    get value() {
+      return element.value.trim();
+    },
+    set value(text) {
+      element.value = text;
+    },
+  };
+}
+
+const phoneCountry = createSelect(phoneCountries(browser.i18n.getUILanguage()).map(({ id, label }) => [id, label]));
+
+function createPhoneInput(): Input {
+  const input = document.createElement('input');
+  input.type = 'tel';
+  const format = () => (input.value = formatPhone(input.value, phoneCountry.value));
+  input.addEventListener('input', (event) => {
+    // While editing in the middle or deleting, spacing it again would move the cursor.
+    const deleting = event instanceof InputEvent && event.inputType.startsWith('delete');
+    if (!deleting && input.selectionStart === input.value.length) format();
+  });
+  input.addEventListener('change', format);
+  phoneCountry.addEventListener('change', format);
+  return {
+    elements: [input],
+    get value() {
+      return phoneDigits(input.value);
+    },
+    set value(digits) {
+      input.value = digits;
+      format();
+    },
+  };
+}
+
+function createInput(key: DataKey | AddressPart): Input {
+  switch (key) {
+    case 'phoneCountry':
+      return simple(phoneCountry);
+    case 'phone':
+      return createPhoneInput();
+    case 'gender':
+      return simple(
+        createSelect([
+          ['male', t('male')],
+          ['female', t('female')],
+          ['unspecified', t('unspecified')],
+        ]),
+      );
+    case 'taxRegime':
+      return createCodeInput(TAX_REGIMES, kindLabel(key));
+    case 'cfdiUse':
+      return createCodeInput(CFDI_USES, kindLabel(key));
+    default: {
+      const input = document.createElement('input');
+      input.type = key === 'birthDate' ? 'date' : key === 'email' ? 'email' : 'text';
+      return simple(input);
+    }
+  }
 }
 
 function addInputs<K extends DataKey | AddressPart>(container: string, keys: readonly K[]): Map<K, Input> {
@@ -48,9 +136,10 @@ function addInputs<K extends DataKey | AddressPart>(container: string, keys: rea
     const label = document.createElement('label');
     label.className = 'field';
     const text = document.createElement('span');
-    text.textContent = kindLabel(key);
+    // The form asks for each name apart; "givenName" alone means all of them on a page.
+    text.textContent = kindLabel(key === 'givenName' ? 'firstGivenName' : key);
     const input = createInput(key);
-    label.append(text, input);
+    label.append(text, ...input.elements);
     byId(container, HTMLDivElement).append(label);
     inputs.set(key, input);
   }
@@ -64,7 +153,7 @@ const fiscalInputs = addInputs('fiscal', ADDRESS_PARTS);
 
 function read<K extends string>(inputs: Map<K, Input>): Partial<Record<K, string>> {
   const values: Partial<Record<K, string>> = {};
-  for (const [key, input] of inputs) if (input.value.trim()) values[key] = input.value.trim();
+  for (const [key, input] of inputs) if (input.value) values[key] = input.value;
   return values;
 }
 

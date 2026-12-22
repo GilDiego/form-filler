@@ -102,7 +102,7 @@
     "message": "CURP, RFC and tax data"
   },
   "fiscalAddress": {
-    "message": "Tax address"
+    "message": "Tax address (Domicilio fiscal)"
   },
   "copyHome": {
     "message": "Copy home address"
@@ -135,7 +135,7 @@
     "message": "Female"
   },
   "k_givenName": {
-    "message": "First name(s)"
+    "message": "First and middle names"
   },
   "k_paternalSurname": {
     "message": "Paternal surname"
@@ -155,9 +155,6 @@
   "k_birthDate": {
     "message": "Birth date"
   },
-  "k_sex": {
-    "message": "Sex"
-  },
   "k_nationality": {
     "message": "Nationality"
   },
@@ -168,13 +165,13 @@
     "message": "RFC"
   },
   "k_legalName": {
-    "message": "Legal name"
+    "message": "Legal name (Razón social)"
   },
   "k_taxRegime": {
-    "message": "Tax regime (code)"
+    "message": "Tax regime (Régimen fiscal)"
   },
   "k_cfdiUse": {
-    "message": "CFDI use (code)"
+    "message": "CFDI use (Uso de CFDI)"
   },
   "k_street": {
     "message": "Street"
@@ -206,14 +203,8 @@
   "k_firstGivenName": {
     "message": "First name"
   },
-  "k_otherGivenNames": {
-    "message": "Middle name"
-  },
   "k_surnames": {
     "message": "Surnames"
-  },
-  "k_phoneFull": {
-    "message": "Phone"
   },
   "k_birthDay": {
     "message": "Birth day"
@@ -226,5 +217,23 @@
   },
   "k_streetLine": {
     "message": "Address"
+  },
+  "k_middleName": {
+    "message": "Middle name(s)"
+  },
+  "k_phoneCountry": {
+    "message": "Country code"
+  },
+  "k_gender": {
+    "message": "Gender"
+  },
+  "unspecified": {
+    "message": "I'd rather not say (won't autofill)"
+  },
+  "otherCode": {
+    "message": "Other: type the code"
+  },
+  "code": {
+    "message": "Code"
   }
 }

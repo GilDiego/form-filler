@@ -7,9 +7,8 @@ export type PersonKind =
   | DataKey
   | 'fullName'
   | 'firstGivenName'
-  | 'otherGivenNames'
   | 'surnames'
-  | 'phoneFull'
+  | 'phoneCode'
   | 'birthDay'
   | 'birthMonth'
   | 'birthYear';
@@ -55,7 +54,7 @@ const SOMEONE_ELSE =
 const AUTOCOMPLETE: Record<string, LooseKind> = {
   name: 'someName',
   'given-name': 'givenName',
-  'additional-name': 'otherGivenNames',
+  'additional-name': 'middleName',
   'family-name': 'someSurname',
   email: 'email',
   tel: 'phone',
@@ -65,7 +64,7 @@ const AUTOCOMPLETE: Record<string, LooseKind> = {
   'bday-day': 'birthDay',
   'bday-month': 'birthMonth',
   'bday-year': 'birthYear',
-  sex: 'sex',
+  sex: 'gender',
   'street-address': 'streetLine',
   'address-line1': 'streetLine',
   'address-line2': 'interior',
@@ -92,7 +91,7 @@ const RULES: ReadonlyArray<readonly [RegExp, LooseKind]> = [
   [/\b(mes|month)\b.*\b(nacimiento|birth)\b|\b(nacimiento|birth) (mes|month)\b/, 'birthMonth'],
   [/\b(ano|year)\b.*\b(nacimiento|birth)\b|\b(nacimiento|birth) (ano|year)\b/, 'birthYear'],
   [/\b(fecha( de)? nacimiento|fec nac|birth ?date|birth ?day|date of birth|dob)\b/, 'birthDate'],
-  [/\b(sexo|sex|genero|gender)\b/, 'sex'],
+  [/\b(sexo|sex|genero|gender)\b/, 'gender'],
   [/\b(nacionalidad|nationality|citizenship)\b/, 'nationality'],
 
   [/\b(nombre completo|full ?name|nombres? y apellidos?|apellidos? y nombres?|first and last name)\b/, 'fullName'],
@@ -100,9 +99,9 @@ const RULES: ReadonlyArray<readonly [RegExp, LooseKind]> = [
   [/\b(apellido materno|segundo apellido|materno|maternal|second last ?name|mother s maiden name)\b/, 'maternalSurname'],
   [/\b(ambos apellidos|apellidos)\b/, 'surnames'],
   [/^(apellido|last ?name|surname|family name)$/, 'someSurname'],
-  [/\b(segundo nombre|middle ?name|otros nombres)\b/, 'otherGivenNames'],
-  [/\bprimer nombre\b/, 'firstGivenName'],
-  [/\b(nombre s|nombres|first ?name|given ?name)\b/, 'givenName'],
+  [/\b(segundo nombre|middle ?name|otros nombres)\b/, 'middleName'],
+  [/\b(primer nombre|first ?name)\b/, 'firstGivenName'],
+  [/\b(nombre s|nombres|given ?names?)\b/, 'givenName'],
   [/^(tu |your |su )?(nombre|name)$/, 'someName'],
 
   [/\b(codigo postal|cod postal|c p|cp|zip|zip ?code|postal ?code|post ?code)\b/, 'postalCode'],
@@ -169,12 +168,16 @@ export function classifyForm(fields: FieldText[]): Array<Kind | null> {
   const has = (...kinds: LooseKind[]) => loose.some((kind) => kind !== null && kinds.includes(kind));
   const surnameElsewhere = has('someSurname', 'surnames', 'paternalSurname', 'maternalSurname');
   const maternalElsewhere = has('maternalSurname');
+  const middleElsewhere = has('middleName');
   const separateNumber = has('exterior', 'someNumber');
 
   return loose.map((kind): Kind | null => {
     switch (kind) {
       case 'someName':
+        if (middleElsewhere) return 'firstGivenName';
         return surnameElsewhere ? 'givenName' : 'fullName';
+      case 'givenName':
+        return middleElsewhere ? 'firstGivenName' : 'givenName';
       case 'someSurname':
         return maternalElsewhere ? 'paternalSurname' : 'surnames';
       case 'someNumber':

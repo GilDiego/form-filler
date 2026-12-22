@@ -1,6 +1,7 @@
 import { formatBirthDate, type DateOrder } from './birth-date';
 import { buildStreetLine } from './street-line';
 import { isAddressKind, type Kind } from './classify';
+import { callingCode } from './phone';
 import type { Profile } from './profile';
 import { normalize } from './text';
 
@@ -14,21 +15,23 @@ export function valueFor(kind: Kind, profile: Profile, scope: 'home' | 'fiscal')
   }
   const { data } = profile;
   const surnames = join(data.paternalSurname, data.maternalSurname);
-  const names = data.givenName?.split(/\s+/) ?? [];
+  const givenNames = join(data.givenName, data.middleName);
   const [year, month, day] = data.birthDate?.split('-') ?? [];
   switch (kind) {
     case 'fullName':
-      return join(data.givenName, surnames);
+      return join(givenNames, surnames);
+    case 'givenName':
+      return givenNames;
     case 'surnames':
       return surnames;
     case 'firstGivenName':
-      return names[0] ?? '';
-    case 'otherGivenNames':
-      return names.slice(1).join(' ');
-    case 'phoneFull':
-      return data.phone ? join(data.phoneCode, data.phone).replace(/\s/g, '') : '';
+      return data.givenName ?? '';
+    case 'phoneCode':
+      return callingCode(data.phoneCountry);
+    case 'gender':
+      return data.gender === 'male' || data.gender === 'female' ? data.gender : '';
     case 'legalName':
-      return data.legalName ?? join(data.givenName, surnames);
+      return data.legalName ?? join(givenNames, surnames);
     case 'birthDay':
       return day ?? '';
     case 'birthMonth':
@@ -54,8 +57,8 @@ export function writtenDate(isoDate: string, hint: string): string {
 const SAME: ReadonlyArray<readonly string[]> = [
   ['ciudad de mexico', 'cdmx', 'distrito federal', 'd f', 'df'],
   ['estado de mexico', 'edomex', 'edo de mexico', 'edo mex'],
-  ['masculino', 'hombre', 'male', 'man'],
-  ['femenino', 'mujer', 'female', 'woman'],
+  ['male', 'masculino', 'hombre', 'man'],
+  ['female', 'femenino', 'mujer', 'woman'],
   ['mexico', 'mx', 'mex', 'estados unidos mexicanos'],
   ['mexicana', 'mexicano', 'mexican'],
   ['coahuila', 'coahuila de zaragoza'],
@@ -102,8 +105,8 @@ export function matchOption(options: Option[], wanted: string, kind: Kind): numb
 
   const byText = texts.findIndex(matches);
   if (byText !== -1) return byText;
-  // "M" can be "Masculino" or "Mujer": a sex is only matched by its readable text.
-  if (kind === 'sex') return -1;
+  // "M" can be "Masculino" or "Mujer": a gender is only matched by its readable text.
+  if (kind === 'gender') return -1;
   // Month values may start at 0, so only their names or visible numbers count.
   if (kind === 'birthMonth') return -1;
   return values.findIndex(matches);

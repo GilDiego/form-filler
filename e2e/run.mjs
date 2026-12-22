@@ -24,7 +24,7 @@ const url = `http://127.0.0.1:${server.address().port}/form.html`;
 
 const profile = {
   id: 'test', name: 'Test',
-  data: { givenName: 'Ana María', paternalSurname: 'López', maternalSurname: 'Ruiz', email: 'ana@example.test', phone: '9990000000', birthDate: '1990-04-15', sex: 'Femenino', curp: 'XEXX900415MNEXXXA0', rfc: 'XAXX010101000' },
+  data: { givenName: 'Ana', middleName: 'María', paternalSurname: 'López', maternalSurname: 'Ruiz', email: 'ana@example.test', phone: '9990000000', birthDate: '1990-04-15', gender: 'female', curp: 'XEXX900415MNEXXXA0', rfc: 'XAXX010101000' },
   home: { street: 'Calle 1', exterior: '10', neighborhood: 'Centro', postalCode: '97000', city: 'Mérida', state: 'Yucatán' },
   fiscal: { postalCode: '06000' },
 };
@@ -40,10 +40,18 @@ try {
   await options.waitForSelector('#person input');
   await options.type('#name', ' 1');
   await options.type('#person input', 'Escrito');
+  const field = (label) => `::-p-xpath(//label[span[starts-with(., "${label}")]]/*[self::input or self::select])`;
+  await options.select(await options.$(field('Lada')).then((e) => e.evaluate((n) => (n.id = 'lada', '#lada'))), 'MX');
+  await options.type(field('Tel'), '9991234567');
+  assert.equal(await options.$eval(field('Tel'), (element) => element.value), '999 123 4567');
+  await options.click('summary');
+  await options.$eval(field('Régimen'), (element) => (element.id = 'regime'));
+  await options.select('#regime', 'other');
+  await options.type('#regime + input', '699');
   await options.click('.save .primary');
   await until(options, 'status', '.+');
   const saved = await options.evaluate(async () => (await chrome.storage.local.get('store')).store);
-  assert.equal(saved.profiles[0].data.givenName, 'Escrito');
+  assert.deepEqual(saved.profiles[0].data, { givenName: 'Escrito', phoneCountry: 'MX', phone: '9991234567', taxRegime: '699' });
   await options.screenshot({ path: path.join(shots, 'options.png'), fullPage: true });
   await options.evaluate((p) => chrome.storage.local.set({ store: { profiles: [p, { ...p, id: 'b', name: 'Work', data: {} }], defaultId: 'test' } }), profile);
   console.log('ok  data form opens on install and saves');

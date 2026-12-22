@@ -2,12 +2,13 @@ import { expect, test } from 'vitest';
 import type { FieldReport } from '../src/lib/messages';
 import { planFill } from '../src/lib/plan';
 import { exportProfiles, mergeProfiles, parseProfiles, type Profile } from '../src/lib/profile';
+import { formatPhone, phoneCountries } from '../src/lib/phone';
 import { dateOrder, matchOption, valueFor } from '../src/lib/values';
 
 const ana: Profile = {
   id: '1',
   name: 'Personal',
-  data: { givenName: 'Ana María', paternalSurname: 'López', maternalSurname: 'Ruiz', sex: 'Femenino', phoneCode: '+52', phone: '9990000000' },
+  data: { givenName: 'Ana', middleName: 'María', paternalSurname: 'López', maternalSurname: 'Ruiz', gender: 'female', phoneCountry: 'MX', phone: '9990000000' },
   home: { street: 'Calle 1', state: 'Yucatán', postalCode: '97000' },
   fiscal: { street: 'Calle 2', state: 'Ciudad de México', postalCode: '06000' },
 };
@@ -20,14 +21,15 @@ test('names are built from their parts', () => {
   expect(valueFor('fullName', ana, 'home')).toBe('Ana María López Ruiz');
   expect(valueFor('surnames', ana, 'home')).toBe('López Ruiz');
   expect(valueFor('firstGivenName', ana, 'home')).toBe('Ana');
-  expect(valueFor('otherGivenNames', ana, 'home')).toBe('María');
-  expect(valueFor('phoneFull', ana, 'home')).toBe('+529990000000');
+  expect(valueFor('middleName', ana, 'home')).toBe('María');
+  expect(valueFor('givenName', ana, 'home')).toBe('Ana María');
+  expect(valueFor('phoneCode', ana, 'home')).toBe('+52');
 });
 
 test('lists match by meaning, never by guessing', () => {
   expect(matchOption(options('Selecciona', 'CDMX', 'Yucatán'), 'Ciudad de México', 'state')).toBe(1);
-  expect(matchOption(options('Selecciona', 'Hombre', 'Mujer'), 'Femenino', 'sex')).toBe(2);
-  expect(matchOption(options('M', 'F'), 'Masculino', 'sex')).toBe(-1);
+  expect(matchOption(options('Selecciona', 'Hombre', 'Mujer'), 'female', 'gender')).toBe(2);
+  expect(matchOption(options('M', 'F'), 'male', 'gender')).toBe(-1);
   expect(matchOption(options('601 - General', '612 - Personas físicas'), '612', 'taxRegime')).toBe(1);
   expect(matchOption(options('Mes', 'Enero', 'Febrero'), '02', 'birthMonth')).toBe(2);
   expect(matchOption(options('Selecciona', 'Jalisco'), 'Yucatán', 'state')).toBe(-1);
@@ -69,4 +71,32 @@ test('importing updates the same profile and keeps the others', () => {
   const work = { ...ana, id: '2', name: 'Work' };
   const renamed = { ...ana, name: 'Me' };
   expect(mergeProfiles([ana, work], [renamed]).map(({ name }) => name)).toEqual(['Me', 'Work']);
+});
+
+test('what the first version saved is still understood', () => {
+  const old = { ...ana, data: { givenName: 'Ana', phoneCode: '+52', phone: '999 000 0000', sex: 'Femenino' } } as unknown as Profile;
+  expect(parseProfiles(exportProfiles([old]))?.[0]?.data).toEqual({
+    givenName: 'Ana', phoneCountry: 'MX', phone: '9990000000', gender: 'female',
+  });
+});
+
+test('the country decides how a phone is spaced', () => {
+  expect(formatPhone('9991234567', 'MX')).toBe('999 123 4567');
+  expect(formatPhone('5512345678', 'MX')).toBe('55 1234 5678');
+  expect(formatPhone('2125550100', 'US')).toBe('(212) 555-0100');
+  expect(phoneCountries('es').find(({ id }) => id === 'MX')?.label).toBe('México (+52)');
+});
+
+test('a shared country code picks the right country', () => {
+  const canada = { ...ana, data: { ...ana.data, phoneCountry: 'CA' } };
+  const fields = [report({ kind: 'phoneCode', options: options('United States +1', 'Canada +1', 'Mexico +52') })];
+  expect(planFill(fields, canada, null).ready[0]?.value).toEqual({ id: 0, option: 1 });
+  expect(planFill(fields, ana, null).ready[0]?.value).toEqual({ id: 0, option: 2 });
+});
+
+test('an unspecified gender, or one asked as free text, is not filled', () => {
+  const unspecified = { ...ana, data: { ...ana.data, gender: 'unspecified' } };
+  const list = options('Hombre', 'Mujer', 'Prefiero no decirlo');
+  expect(planFill([report({ kind: 'gender', options: list })], unspecified, null).ready).toEqual([]);
+  expect(planFill([report({ kind: 'gender' })], ana, null).ready).toEqual([]);
 });

@@ -19,7 +19,7 @@ describe('one field at a time', () => {
     ['Apellidos', 'surnames'],
     ['Apellido paterno y materno', 'surnames'],
     ['Primer nombre', 'firstGivenName'],
-    ['Segundo nombre', 'otherGivenNames'],
+    ['Segundo nombre', 'middleName'],
     ['Correo electrónico', 'email'],
     ['Dirección de correo electrónico', 'email'],
     ['Teléfono celular', 'phone'],
@@ -35,7 +35,10 @@ describe('one field at a time', () => {
     ['No. int.', 'interior'],
     ['Municipio / Alcaldía', 'city'],
     ['Estado', 'state'],
-    ['First name', 'givenName'],
+    ['First name', 'firstGivenName'],
+    ['Middle name', 'middleName'],
+    ['Género', 'gender'],
+    ['Sexo', 'gender'],
     ['Last name', 'surnames'],
     ['Zip code', 'postalCode'],
     ['Dirección fiscal', 'streetLine'],
@@ -63,6 +66,10 @@ describe('the neighbours decide', () => {
   test('"Nombre" alone is the full name', () => expect(kinds('Nombre', 'Correo')).toEqual(['fullName', 'email']));
   test('"Nombre" next to surnames is the given name', () => {
     expect(kinds('Nombre', 'Apellidos')).toEqual(['givenName', 'surnames']);
+  });
+  test('names next to a middle name are only the first one', () => {
+    expect(kinds('Nombre', 'Segundo nombre', 'Apellidos')).toEqual(['firstGivenName', 'middleName', 'surnames']);
+    expect(kinds('Nombre(s)', 'Middle name')).toEqual(['firstGivenName', 'middleName']);
   });
   test('"Apellido" next to the maternal one is the paternal one', () => {
     expect(kinds('Nombre', 'Apellido', 'Apellido materno')).toEqual(['givenName', 'paternalSurname', 'maternalSurname']);

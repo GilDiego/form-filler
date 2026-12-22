@@ -1,11 +1,12 @@
 import { browser } from 'wxt/browser';
-import type { Store } from './profile';
+import { readProfile, type Store } from './profile';
 
 const EMPTY: Store = { profiles: [], defaultId: null };
 
 export async function loadStore(): Promise<Store> {
   const saved = await browser.storage.local.get('store');
-  return (saved.store as Store | undefined) ?? structuredClone(EMPTY);
+  const store = (saved.store as Store | undefined) ?? EMPTY;
+  return { ...store, profiles: store.profiles.map(readProfile).filter((profile) => profile !== null) };
 }
 
 export async function saveStore(store: Store): Promise<void> {

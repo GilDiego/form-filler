@@ -12,3 +12,4 @@ A decision that changes is never edited away: write a new ADR and mark the old o
 | [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
 | [0002](0002-own-extension-with-wxt.md) | Own Chrome extension, with TypeScript and WXT | Accepted |
 | [0003](0003-local-data-minimal-permissions.md) | Data stays local, access only on click | Accepted |
+| [0004](0004-phone-library-and-sat-lists.md) | Phone library and built-in SAT lists | Accepted |
