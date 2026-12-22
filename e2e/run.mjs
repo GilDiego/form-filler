@@ -61,6 +61,8 @@ try {
     assert.equal(await text(label), expected, label);
   };
   const listed = (label) => options.$eval(home(label), (e) => (e.tagName === 'SELECT' ? e.options.length - 2 : 0));
+  const groups = await options.$$eval('#home optgroup, #person optgroup', (all) => all.map((g) => [...g.children].filter((o) => o.value === 'MX').length));
+  assert.deepEqual(groups, [1, 1, 1, 1]);
   await pick('País', 'México');
   await options.waitForSelector(home('Estado'));
   await options.type(home('Código postal'), '97000');

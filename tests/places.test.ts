@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { countryId, matchCountry } from '../src/lib/country';
+import { commonCountries, countryId, matchCountry } from '../src/lib/country';
 import { STATE_NAMES, afterChange, loadPlaces, neighborhoods, postalCodes, stateOfCode, type Places } from '../src/lib/mexico';
 
 const places: Places = {
@@ -40,4 +40,10 @@ test('countries are read and matched without mixing similar names', () => {
   expect(matchCountry(list, 'MX')).toBe(2);
   const codes = ['Guinea Bissau +245', 'Guinea +224'].map((text) => ({ text, value: text }));
   expect(matchCountry(codes, 'GN', '+224')).toBe(1);
+});
+
+test('the country of the browser goes first, never twice', () => {
+  expect(commonCountries(['en-US', 'es-MX'])).toEqual(['US', 'MX', 'AR', 'CL', 'CO']);
+  expect(commonCountries(['es', 'es-PE'])[0]).toBe('PE');
+  expect(commonCountries(['es'])).toEqual(['MX', 'US', 'AR', 'CL', 'CO']);
 });

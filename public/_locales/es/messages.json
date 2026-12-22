@@ -250,5 +250,11 @@
   },
   "close": {
     "message": "Cerrar"
+  },
+  "commonCountries": {
+    "message": "Más comunes"
+  },
+  "allCountries": {
+    "message": "Todos los países"
   }
 }

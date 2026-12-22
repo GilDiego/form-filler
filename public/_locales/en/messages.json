@@ -250,5 +250,11 @@
   },
   "close": {
     "message": "Close"
+  },
+  "commonCountries": {
+    "message": "Common"
+  },
+  "allCountries": {
+    "message": "All countries"
   }
 }

@@ -1,4 +1,4 @@
-import { countryList } from '../../lib/country';
+import { commonCountries, countryList } from '../../lib/country';
 import { byId, kindLabel, t } from '../../lib/i18n';
 import {
   STATE_NAMES,
@@ -27,6 +27,7 @@ export class AddressForm {
   private readonly country = new ListInput(
     kindLabel('country'),
     countryList(browser.i18n.getUILanguage()).map(({ id, name }) => [id, name]),
+    commonCountries(navigator.languages),
   );
   private readonly state = new ListInput(kindLabel('state'));
   private readonly city = new ListInput(kindLabel('city'));

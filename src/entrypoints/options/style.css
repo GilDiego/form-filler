@@ -3,16 +3,28 @@ h1 { margin: 0 0 8px; font-size: 26px; }
 h2 { margin: 36px 0 4px; font-size: 18px; }
 .privacy { padding: 10px 14px; border-left: 4px solid var(--accent); background: light-dark(#f1f5f2, #1f2421); }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 16px 0; }
+.row { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin: 16px 0; }
+.row .field { width: 300px; max-width: calc(100% - 100px); }
+.default { padding: 8px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; padding: 8px 0; }
 .field { display: flex; flex-direction: column; gap: 4px; }
 .field:has(textarea) { grid-column: 1 / -1; }
 .field input, .field select, .field textarea { width: 100%; }
+/* First and middle name, then both surnames, then three per row. */
+.person { grid-template-columns: repeat(6, 1fr); }
+.person .field { grid-column: span 2; min-width: 0; }
+.person .field:nth-child(-n + 4) { grid-column: span 3; }
+@media (max-width: 560px) {
+  .person .field:nth-child(n) { grid-column: 1 / -1; }
+}
 fieldset, details { margin: 16px 0; padding: 8px 16px; }
 details { border: 1px solid var(--line); border-radius: 8px; }
 summary { padding: 6px 0; cursor: pointer; }
 .save { position: sticky; bottom: 0; padding: 12px 0; background: var(--bg); }
-#delete { display: flex; margin-left: auto; padding: 7px; border-color: transparent; color: var(--danger); anchor-name: --delete; }
-#delete:hover { border-color: var(--danger); }
+.icon { display: flex; padding: 8px; border-color: transparent; }
+.icon:hover { border-color: currentColor; }
+#new { color: var(--accent); }
+#delete { margin-left: auto; color: var(--danger); anchor-name: --delete; }
 #confirm {
   position-anchor: --delete;
   position-area: bottom span-left;

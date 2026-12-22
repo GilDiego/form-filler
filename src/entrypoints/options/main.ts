@@ -1,4 +1,5 @@
 import { byId, kindLabel, t, translatePage } from '../../lib/i18n';
+import { commonCountries } from '../../lib/country';
 import { formatPhone, phoneCountries, phoneDigits } from '../../lib/phone';
 import {
   ADDRESS_PARTS,
@@ -31,7 +32,10 @@ let current: Profile;
 
 const catalogChoices = (catalog: Catalog) => catalog.map(([code, name]) => [code, `${code} · ${name}`] as const);
 
-const phoneCountry = createSelect(phoneCountries(browser.i18n.getUILanguage()).map(({ id, label }) => [id, label]));
+const phoneCountry = createSelect(
+  phoneCountries(browser.i18n.getUILanguage()).map(({ id, label }) => [id, label]),
+  commonCountries(navigator.languages),
+);
 
 function createPhoneInput(): Input {
   const input = document.createElement('input');

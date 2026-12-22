@@ -8,14 +8,28 @@ export interface Input {
 
 export type Choice = readonly [value: string, text: string];
 
-export function createSelect(choices: readonly Choice[]): HTMLSelectElement {
+/** `common` are values to repeat in a group at the top. */
+export function createSelect(choices: readonly Choice[], common: readonly string[] = []): HTMLSelectElement {
   const select = document.createElement('select');
-  setChoices(select, choices);
+  setChoices(select, choices, common);
   return select;
 }
 
-function setChoices(select: HTMLSelectElement, choices: readonly Choice[]) {
-  select.replaceChildren(new Option('', ''), ...choices.map(([value, text]) => new Option(text, value)));
+function setChoices(select: HTMLSelectElement, choices: readonly Choice[], common: readonly string[]) {
+  const options = (list: readonly Choice[]) => list.map(([value, text]) => new Option(text, value));
+  if (common.length === 0) {
+    select.replaceChildren(new Option('', ''), ...options(choices));
+    return;
+  }
+  const top = common.flatMap((wanted) => choices.filter(([value]) => value === wanted));
+  select.replaceChildren(new Option('', ''), group(t('commonCountries'), options(top)), group(t('allCountries'), options(choices)));
+}
+
+function group(label: string, options: HTMLOptionElement[]): HTMLOptGroupElement {
+  const element = document.createElement('optgroup');
+  element.label = label;
+  element.append(...options);
+  return element;
 }
 
 export function simple(element: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement): Input {
@@ -39,7 +53,11 @@ export class ListInput implements Input {
   readonly elements = [this.list, this.box];
   private choices: readonly Choice[] = [];
 
-  constructor(label: string, choices: readonly Choice[] = []) {
+  constructor(
+    label: string,
+    choices: readonly Choice[] = [],
+    private readonly common: readonly string[] = [],
+  ) {
     this.box.setAttribute('aria-label', label);
     this.list.addEventListener('change', () => {
       this.box.hidden = this.list.value !== OTHER;
@@ -52,7 +70,7 @@ export class ListInput implements Input {
   show(choices: readonly Choice[], value: string) {
     if (choices !== this.choices) {
       this.choices = choices;
-      setChoices(this.list, choices.length ? [...choices, [OTHER, t('other')]] : []);
+      setChoices(this.list, choices.length ? [...choices, [OTHER, t('other')]] : [], this.common);
     }
     this.value = value;
   }
