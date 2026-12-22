@@ -1,7 +1,13 @@
 body { width: 300px; padding: 14px; }
+body[data-columns='2'] { width: 350px; }
+body[data-columns='3'] { width: 470px; }
 p { margin: 0 0 8px; }
 #count { font-size: 20px; font-weight: 700; }
-#detail { padding-left: 10px; border-left: 4px solid #16a34a; }
+#names { margin: 0 0 12px; padding-left: 26px; border-left: 4px solid #16a34a; column-gap: 28px; }
+#names li { break-inside: avoid; overflow-wrap: anywhere; }
+#names li::marker { color: #16a34a; }
+[data-columns='2'] #names { columns: 2; }
+[data-columns='3'] #names { columns: 3; }
 #detail:empty, #skipped:empty { display: none; }
 #skipped { padding-left: 10px; border-left: 4px solid #eab308; }
 #address { margin: 0 0 10px; }

@@ -7,6 +7,8 @@
   .row { margin: 10px 0; } label { display: block; } .cut { overflow: hidden; height: 0; }
   .under { position: relative; width: 220px; height: 30px; } .under input { width: 200px; }
   .lid { position: absolute; inset: 0; background: #fff; }
+  .dark { padding: 12px; background: #1b1c20; color: #eee; }
+  .dark input { padding: 12px 16px; border: 1px solid #777; border-radius: 12px; background: transparent; color: inherit; }
 </style>
 <input id="search" name="q" placeholder="¿Qué estás buscando?" />
 <form id="main">
@@ -41,8 +43,8 @@
   <input type="hidden" name="csrf" value="x" />
   <button>Enviar</button>
 </form>
-<form id="tax">
-  <div class="row"><label>RFC <input id="rfc" /></label></div>
+<form id="tax" class="dark">
+  <div class="row"><label>RFC <input id="rfc" placeholder="Con homoclave" /></label></div>
   <div class="row"><label>Código postal <input id="cp" /></label></div>
 </form>
 <div id="shadow"></div>

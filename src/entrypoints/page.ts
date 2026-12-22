@@ -1,5 +1,6 @@
 import { addressScope, classifyForm, isAddressKind, type FieldText } from '../lib/classify';
 import type { FieldReport, FillReport, FillValue, PageRequest, ScanReport } from '../lib/messages';
+import { hidePreviews, showPreviews, type Preview } from '../lib/preview';
 import { isVisible } from '../lib/visibility';
 
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
@@ -17,6 +18,8 @@ const SEARCH = '[type="search"], [role="searchbox"], [name="q"], [role="search"]
 const CAPTCHA = /recaptcha|hcaptcha|challenges\.cloudflare/;
 const GREEN = '#16a34a';
 const YELLOW = '#eab308';
+const GREEN_TINT = 'rgb(22 163 74 / 0.16)';
+const GREY_TINT = 'rgb(110 110 110 / 0.35)';
 
 const clean = (text: string | null | undefined) => (text ?? '').replace(/\s+/g, ' ').trim();
 
@@ -168,8 +171,8 @@ function mark(field: Field, willFill: boolean) {
   const look: Record<string, string> = {
     outline: `3px solid ${willFill ? GREEN : YELLOW}`,
     'outline-offset': '1px',
-    // An inner shadow this big paints the whole field grey without touching its background.
-    ...(!willFill && { 'box-shadow': 'inset 0 0 0 100vmax rgb(110 110 110 / 0.35)' }),
+    // An inner shadow this big paints the whole field without touching its background.
+    'box-shadow': `inset 0 0 0 100vmax ${willFill ? GREEN_TINT : GREY_TINT}`,
   };
   unmark(target);
   const before = Object.keys(look).map((name) => ({
@@ -186,7 +189,26 @@ function unmark(element: HTMLElement) {
   if (marked.delete(element) && !element.getAttribute('style')) element.removeAttribute('style');
 }
 
+/** How a value will look once written: the text of an option, or a date as the browser writes it. */
+function previewOf(value: FillValue): Preview | null {
+  const field = fields[value.id];
+  if (!field) return null;
+  const { control, radios } = field;
+  const stillEmpty = () => isEmpty(field);
+  if ('option' in value) {
+    const radio = radios?.[value.option];
+    if (radio) return { target: [...(radio.labels ?? [])].find(isVisible) ?? radio, text: null, stillEmpty };
+    return control instanceof HTMLSelectElement ? { target: control, text: control.options[value.option]?.text ?? '', stillEmpty } : null;
+  }
+  const isDate = control.type === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(value.text);
+  const text = isDate
+    ? new Date(`${value.text}T00:00`).toLocaleDateString(undefined, { day: '2-digit', month: '2-digit', year: 'numeric' })
+    : value.text;
+  return { target: control, text, stillEmpty };
+}
+
 function clear() {
+  hidePreviews();
   for (const element of [...marked.keys()]) unmark(element);
 }
 
@@ -267,8 +289,10 @@ function answer(request: PageRequest): ScanReport | FillReport | true {
     case 'scan':
       return scan();
     case 'mark': {
-      const ready = new Set(request.ready);
+      const ready = new Set(request.values.map(({ id }) => id));
+      const previews = request.values.map(previewOf).filter((preview) => preview !== null);
       fields.forEach((field, id) => mark(field, ready.has(id) || statusOf(field) === 'filled'));
+      showPreviews(previews, GREEN_TINT);
       return true;
     }
     case 'fill':

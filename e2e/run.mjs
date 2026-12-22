@@ -133,7 +133,9 @@ try {
   const popup = await (await popupTarget()).asPage();
   await until(popup, 'count', '\\d');
   const read = (id) => popup.$eval(`#${id}`, (element) => element.textContent);
-  console.log('    popup:', await read('count'), '|', await read('hidden'), '|', await read('detail'), '|', await read('skipped'), '|', await read('frames'));
+  const willFill = () => popup.$$eval('#names li', (all) => all.map((item) => item.textContent).join(', '));
+  const hosts = () => page.evaluate(() => [...document.querySelectorAll('html > [popover]')].map((e) => [e.shadowRoot, e.textContent]));
+  console.log('    popup:', await read('count'), '|', await read('hidden'), '|', await willFill(), '|', await read('skipped'), '|', await read('frames'));
 
   assert.deepEqual(await values(), before);
   console.log('ok  opening it writes nothing');
@@ -145,13 +147,15 @@ try {
   assert.match(await page.$eval('#n', (element) => element.style.outline), /rgb\(22, 163, 74\)/);
   assert.match(await page.$eval('#card', (element) => element.style.outline), /rgb\(234, 179, 8\)/);
   assert.match(await page.$eval('#card', (element) => element.style.boxShadow), /inset/);
-  assert.equal(await page.$eval('#n', (element) => element.style.boxShadow), '');
+  assert.match(await page.$eval('#n', (element) => element.style.boxShadow), /22 163 74|22, 163, 74/);
+  assert.deepEqual(await hosts(), [[null, '']]);
+  console.log('ok  previews are shown, and the page cannot read them');
   assert.match(await read('skipped'), /Número de tarjeta/);
   assert.equal(await page.$eval('#search', (element) => element.style.outline), '');
   assert.match(await read('count'), / 19 /);
   assert.equal(await page.evaluate(() => scrollY), 0);
 
-  assert.match(await read('detail'), /^Nombre, Apellido, Apellido materno, Celular, CURP/);
+  assert.match(await willFill(), /^Nombre, Apellido, Apellido materno, Celular, CURP/);
   const tip = () => popup.$eval('#why-text', (element) => getComputedStyle(element).visibility);
   assert.equal(await tip(), 'hidden');
   await popup.hover('#why');
@@ -163,6 +167,10 @@ try {
   const promised = Number(/\d+/.exec(await read('count'))[0]);
   await page.screenshot({ path: path.join(shots, 'marked.png') });
   await popup.screenshot({ path: path.join(shots, 'popup.png') });
+  await page.evaluate(() => document.querySelector('#tax').scrollIntoView());
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await page.screenshot({ path: path.join(shots, 'marked-dark.png') });
+  await page.evaluate(() => scrollTo(0, 0));
   await popup.click('#fill');
   await until(popup, 'count', '^(Filled|Se llenaron)');
   const after = await values();
@@ -175,6 +183,7 @@ try {
   await popup.screenshot({ path: path.join(shots, 'popup-filled.png') });
   assert.match(await page.$eval('#n', (element) => element.style.outline), /rgb\(22, 163, 74\)/);
   assert.doesNotMatch(await read('skipped'), /Nombre/);
+  assert.deepEqual(await hosts(), []);
   console.log('ok  fills exactly the promised fields; hidden, card, comments and typed email untouched');
   assert.equal(await page.evaluate(() => window.submitted), 0);
   assert.ok((await page.evaluate(() => window.events)).includes('n'));
@@ -183,6 +192,7 @@ try {
   await popup.close();
   await page.waitForFunction(() => !document.querySelector('#n').style.outline, { timeout: 5000 });
   assert.equal(await page.evaluate(() => document.querySelector('#n').hasAttribute('style')), false);
+  assert.deepEqual(await hosts(), []);
   console.log('ok  closing it removes every mark');
 } finally {
   await browser.close();

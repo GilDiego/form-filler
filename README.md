@@ -2,7 +2,7 @@
 
 Chrome extension that marks, counts and fills the visible personal-data fields of a page. English and Spanish, with a section for Mexican data (CURP, RFC, tax address).
 
-1. Click the icon: fields to fill turn green, the rest yellow and shaded, and the popup says `Will fill 8 of 10 fields`, what goes in them, what is left alone and how many fields are hidden.
+1. Click the icon: fields to fill turn green and show what will go in them, the rest turn yellow and shaded, and the popup says `Will fill 8 of 10 fields`, which ones, what is left alone and how many fields are hidden.
 2. Click **Fill**. Hidden fields, fields with text, cards and passwords are left alone. Nothing is ever submitted.
 3. Close the popup and the marks go away.
 
@@ -12,6 +12,7 @@ It can hold several profiles; each Chrome profile keeps its own default.
 
 - Data stays in this Chrome profile's local storage. No server, no sync, no analytics.
 - It is not encrypted: someone with access to your computer user could read it.
+- Before you click **Fill**, nothing is written: the page's scripts cannot read the previews.
 - A page can read what is filled in it, even before you submit the form.
 - The extension can only read a tab after you click its icon there.
 

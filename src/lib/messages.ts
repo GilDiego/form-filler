@@ -30,7 +30,8 @@ export type FillValue = { id: number; text: string } | { id: number; option: num
 
 export type PageRequest =
   | { type: 'scan' }
-  | { type: 'mark'; ready: number[] }
+  /** Carries the values too, to show them over the fields before writing anything. */
+  | { type: 'mark'; values: FillValue[] }
   | { type: 'fill'; values: FillValue[] }
   | { type: 'clear' };
 

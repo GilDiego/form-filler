@@ -14,6 +14,7 @@ const count = byId('count', HTMLParagraphElement);
 const hidden = byId('hidden', HTMLSpanElement);
 const hiddenRow = byId('hidden-row', HTMLDivElement);
 const detail = byId('detail', HTMLParagraphElement);
+const list = byId('names', HTMLUListElement);
 const address = byId('address', HTMLFieldSetElement);
 const framesNote = byId('frames', HTMLParagraphElement);
 const chooser = byId('chooser', HTMLLabelElement);
@@ -32,9 +33,23 @@ const sum = (numbers: number[]) => numbers.reduce((total, value) => total + valu
 const visibleTotal = () => sum(frames.map(({ report }) => report.fields.length));
 
 /** Fields as the page calls them. One without a readable label gets the name of its data. */
-function fieldNames(fields: FieldReport[]): string {
-  const names = fields.map(({ label, kind }) => label || (kind ? kindLabel(kind) : ''));
-  return [...new Set(names.filter(Boolean))].join(', ');
+function fieldNames(fields: FieldReport[]): string[] {
+  const names = fields.map(({ label, kind }) => label || (kind ? kindLabel(kind) : '')).filter(Boolean);
+  // Two fields can share a name, like the postal code of each address.
+  return [...Map.groupBy(names, (name) => name)].map(([name, { length }]) => (length > 1 ? `${name} (${length})` : name));
+}
+
+/** One name per line, in more columns the more there are, so the popup stays short. */
+function listNames(names: string[]) {
+  list.replaceChildren(
+    ...names.map((name) => {
+      const item = document.createElement('li');
+      item.textContent = name;
+      return item;
+    }),
+  );
+  list.hidden = names.length === 0;
+  document.body.dataset.columns = String(names.length > 12 ? 3 : names.length > 4 ? 2 : 1);
 }
 
 async function scan() {
@@ -68,8 +83,9 @@ async function show() {
   count.textContent = total === 0 ? t('noFields') : done ? t('filled', filled.length, total) : t('willFill', ready.length, total);
   hidden.textContent = t('hidden', hiddenTotal);
   hiddenRow.hidden = hiddenTotal === 0;
-  detail.textContent = profile ? fieldNames(done ? filled : willFill) : t('noProfile');
-  const names = fieldNames(left);
+  detail.textContent = profile ? '' : t('noProfile');
+  listNames(profile ? fieldNames(done ? filled : willFill) : []);
+  const names = fieldNames(left).join(', ');
   skipped.textContent = left.length === 0 ? '' : names ? t('skippedNames', left.length, names) : t('skipped', left.length);
   address.hidden = sum(plans.map(({ plan }) => plan.unclear)) === 0;
   framesNote.hidden = blocked === 0;
@@ -77,7 +93,7 @@ async function show() {
   fillButton.disabled = ready.length === 0 || (!address.hidden && unclearAs === null);
 
   await Promise.all(
-    plans.map(({ frameId, plan }) => send(frameId, { type: 'mark', ready: plan.ready.map(({ value }) => value.id) })),
+    plans.map(({ frameId, plan }) => send(frameId, { type: 'mark', values: plan.ready.map(({ value }) => value) })),
   );
 }
 

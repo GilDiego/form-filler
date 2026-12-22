@@ -35,8 +35,8 @@ function isOpaque(element: Element): boolean {
   return alpha === undefined ? style.backgroundColor !== 'transparent' : Number(alpha) > 0.5;
 }
 
-/** Is something solid painted on top? The field must be inside the window. */
-function coveredHere(element: Element): boolean {
+/** What is painted at the middle of an element. 'unseen': scrolled out of the window or of its own scroller. */
+function lookAt(element: Element): 'clear' | 'covered' | 'unseen' {
   const rect = element.getBoundingClientRect();
   const root = element.getRootNode() as Document | ShadowRoot;
   const y = rect.top + rect.height / 2;
@@ -53,8 +53,14 @@ function coveredHere(element: Element): boolean {
       covered += 1;
     }
   }
-  return checked > 0 && covered === checked;
+  if (checked === 0) return 'unseen';
+  return covered === checked ? 'covered' : 'clear';
 }
+
+const coveredHere = (element: Element) => lookAt(element) === 'covered';
+
+/** Is it on screen right now, with nothing solid over it? */
+export const isOnTop = (element: Element) => lookAt(element) === 'clear';
 
 /**
  * Same check for a field further down the page: scroll to it, look, and put every
