@@ -1,0 +1,265 @@
+import { addressScope, classifyForm, isAddressKind, type FieldText } from '../lib/classify';
+import type { FieldReport, FillReport, FillValue, PageRequest, ScanReport } from '../lib/messages';
+import { isVisible } from '../lib/visibility';
+
+type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+
+/** One thing to answer. A group of radio buttons counts as one field. */
+interface Field {
+  control: Control;
+  radios: HTMLInputElement[] | null;
+}
+
+const NOT_FIELDS = new Set(['hidden', 'submit', 'button', 'reset', 'image', 'file', 'checkbox', 'range', 'color']);
+const GREEN = '#16a34a';
+const YELLOW = '#eab308';
+
+const clean = (text: string | null | undefined) => (text ?? '').replace(/\s+/g, ' ').trim();
+
+function findControls(root: Document | ShadowRoot): Control[] {
+  const found: Control[] = [];
+  for (const element of root.querySelectorAll('*')) {
+    if (element instanceof HTMLInputElement ? !NOT_FIELDS.has(element.type) : element instanceof HTMLSelectElement || element instanceof HTMLTextAreaElement) {
+      found.push(element as Control);
+    }
+    if (element.shadowRoot) found.push(...findControls(element.shadowRoot));
+  }
+  return found;
+}
+
+function findFields(): Field[] {
+  const fields: Field[] = [];
+  const groups = new Map<string, HTMLInputElement[]>();
+  const formIds = new Map<HTMLFormElement | null, number>();
+  for (const control of findControls(document)) {
+    if (!(control instanceof HTMLInputElement) || control.type !== 'radio' || !control.name) {
+      fields.push({ control, radios: control.type === 'radio' ? [control as HTMLInputElement] : null });
+      continue;
+    }
+    if (!formIds.has(control.form)) formIds.set(control.form, formIds.size);
+    const key = `${formIds.get(control.form)}:${control.name}`;
+    const group = groups.get(key);
+    if (group) {
+      group.push(control);
+    } else {
+      const radios = [control];
+      groups.set(key, radios);
+      fields.push({ control, radios });
+    }
+  }
+  return fields;
+}
+
+/** Text of an element without the options or values of the controls inside it. */
+function ownText(element: Element): string {
+  const copy = element.cloneNode(true) as Element;
+  for (const inner of copy.querySelectorAll('select, textarea, input, button, script, style')) inner.remove();
+  return clean(copy.textContent);
+}
+
+function labelTexts(control: Control): string[] {
+  const root = control.getRootNode() as Document | ShadowRoot;
+  const byId = (control.getAttribute('aria-labelledby') ?? '').split(/\s+/).filter(Boolean);
+  return [
+    ...[...(control.labels ?? [])].map(ownText),
+    ...byId.map((id) => root.getElementById(id)).flatMap((element) => (element ? [ownText(element)] : [])),
+    clean(control.getAttribute('aria-label')),
+  ].filter(Boolean);
+}
+
+/** The text right before a field that has no label, as in tables and old forms. */
+function textBefore(control: Control): string {
+  let node: Element | null = control;
+  for (let level = 0; level < 3 && node; level += 1) {
+    for (let sibling = node.previousSibling; sibling; sibling = sibling.previousSibling) {
+      if (sibling instanceof Element) {
+        if (sibling.matches('input, select, textarea') || sibling.querySelector('input, select, textarea')) return '';
+        const text = ownText(sibling);
+        if (text) return text;
+      } else if (clean(sibling.textContent)) {
+        return clean(sibling.textContent);
+      }
+    }
+    node = node.parentElement;
+    if (node instanceof HTMLFormElement) return '';
+  }
+  return '';
+}
+
+function describe({ control, radios }: Field): FieldText {
+  let visible: string[];
+  if (radios) {
+    const group = control.closest('fieldset, [role="radiogroup"]');
+    const legend = group?.querySelector('legend');
+    visible = [clean(group?.getAttribute('aria-label')), legend ? ownText(legend) : ''].filter(Boolean);
+  } else {
+    visible = labelTexts(control);
+    const placeholder = clean(control.getAttribute('placeholder'));
+    if (placeholder) visible.push(placeholder);
+    if (visible.length === 0) visible = [textBefore(control)].filter(Boolean);
+  }
+  return {
+    visible,
+    internal: [control.name, control.id].filter(Boolean),
+    autocomplete: control.getAttribute('autocomplete') ?? '',
+    inputType: control.type,
+  };
+}
+
+/** Headings of the sections around a field, nearest first. */
+function sectionTexts(control: Control): string[] {
+  const texts: string[] = [];
+  for (let node = control.parentElement; node && node !== document.body; node = node.parentElement) {
+    const headings = [...node.querySelectorAll('legend, h1, h2, h3, h4, h5, h6')].filter(
+      (heading) => heading.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    const nearest = headings.at(-1);
+    if (nearest) texts.push(clean(nearest.textContent));
+    const label = clean(node.getAttribute('aria-label'));
+    if (label) texts.push(label);
+    if (node instanceof HTMLFormElement) break;
+  }
+  return texts;
+}
+
+function fieldIsVisible({ control, radios }: Field): boolean {
+  // Styled radio buttons hide the real one and show its label.
+  if (radios) return radios.some((radio) => isVisible(radio) || [...(radio.labels ?? [])].some(isVisible));
+  return isVisible(control);
+}
+
+/** A select counts as empty while it shows its first, valueless option. */
+function isEmpty({ control, radios }: Field): boolean {
+  if (radios) return !radios.some((radio) => radio.checked);
+  if (control instanceof HTMLSelectElement) {
+    const option = control.selectedOptions[0];
+    if (!option || !option.value || option.disabled) return true;
+    return control.selectedIndex === 0 && /^\W*(selecciona|seleccione|elige|elija|escoge|select|choose|pick)\b|^\W*$/i.test(option.text);
+  }
+  return control.value.trim() === '';
+}
+
+function isLocked({ control }: Field): boolean {
+  return control.matches(':disabled') || (!(control instanceof HTMLSelectElement) && control.readOnly);
+}
+
+function optionsOf({ control, radios }: Field): FieldReport['options'] {
+  if (radios) return radios.map((radio) => ({ text: labelTexts(radio)[0] ?? clean(radio.nextSibling?.textContent), value: radio.value }));
+  if (control instanceof HTMLSelectElement) return [...control.options].map(({ text, value }) => ({ text, value }));
+  return null;
+}
+
+let fields: Field[] = [];
+const marked = new Map<HTMLElement, { outline: string; offset: string }>();
+
+function mark(field: Field, color: string) {
+  const target = field.radios ? (field.control.closest<HTMLElement>('fieldset, [role="radiogroup"]') ?? field.control) : field.control;
+  if (!marked.has(target)) marked.set(target, { outline: target.style.outline, offset: target.style.outlineOffset });
+  target.style.setProperty('outline', `3px solid ${color}`, 'important');
+  target.style.setProperty('outline-offset', '1px', 'important');
+}
+
+function clear() {
+  for (const [element, before] of marked) {
+    element.style.outline = before.outline;
+    element.style.outlineOffset = before.offset;
+    if (!element.getAttribute('style')) element.removeAttribute('style');
+  }
+  marked.clear();
+}
+
+function scan(): ScanReport {
+  clear();
+  const all = findFields();
+  fields = all.filter(fieldIsVisible);
+
+  const texts = new Map(fields.map((field) => [field, describe(field)]));
+  const forms = Map.groupBy(fields, (field) => field.control.form);
+  const reports = new Map<Field, Pick<FieldReport, 'kind' | 'scope'>>();
+  for (const group of forms.values()) {
+    const kinds = classifyForm(group.map((field) => texts.get(field)!));
+    const hasTaxFields = kinds.some((kind) => kind === 'rfc' || kind === 'legalName' || kind === 'taxRegime' || kind === 'cfdiUse');
+    group.forEach((field, index) => {
+      const kind = kinds[index] ?? null;
+      const { visible, internal } = texts.get(field)!;
+      const scope = kind && isAddressKind(kind) ? addressScope([...visible, ...internal], sectionTexts(field.control), hasTaxFields) : 'home';
+      reports.set(field, { kind, scope });
+    });
+  }
+
+  return {
+    fields: fields.map((field, id) => ({
+      id,
+      ...reports.get(field)!,
+      hint: [field.control.getAttribute('placeholder') ?? '', ...labelTexts(field.control)].join(' '),
+      options: optionsOf(field),
+      maxLength: field.control instanceof HTMLSelectElement ? -1 : field.control.maxLength,
+      inputType: field.control.type,
+      status: isEmpty(field) && !isLocked(field) ? 'empty' : 'busy',
+    })),
+    hidden: all.length - fields.length,
+    blockedFrames: [...document.querySelectorAll('iframe')].filter((frame) => !frame.contentDocument && isVisible(frame)).length,
+  };
+}
+
+function write(field: Field, value: FillValue): boolean {
+  const { control, radios } = field;
+  if ('option' in value) {
+    if (radios) {
+      radios[value.option]?.click();
+      return radios[value.option]?.checked ?? false;
+    }
+    if (!(control instanceof HTMLSelectElement)) return false;
+    control.selectedIndex = value.option;
+  } else {
+    control.value = value.text;
+  }
+  const written = control.value;
+  control.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+  control.dispatchEvent(new Event('change', { bubbles: true }));
+  control.dispatchEvent(new FocusEvent('blur'));
+  return written !== '' && control.value !== '';
+}
+
+function fill(values: FillValue[]): FillReport {
+  const filled: number[] = [];
+  for (const value of values) {
+    const field = fields[value.id];
+    // The page may have changed since the scan, or because of the previous field: look again.
+    if (!field?.control.isConnected || !isEmpty(field) || isLocked(field) || !fieldIsVisible(field)) continue;
+    if (write(field, value)) filled.push(value.id);
+  }
+  return { filled };
+}
+
+function answer(request: PageRequest): ScanReport | FillReport | true {
+  switch (request.type) {
+    case 'scan':
+      return scan();
+    case 'mark': {
+      const ready = new Set(request.ready);
+      fields.forEach((field, id) => mark(field, ready.has(id) ? GREEN : YELLOW));
+      return true;
+    }
+    case 'fill':
+      return fill(request.values);
+    case 'clear':
+      clear();
+      return true;
+  }
+}
+
+declare global {
+  var formFillerReady: boolean | undefined;
+}
+
+export default defineUnlistedScript(() => {
+  // The popup injects this file every time it opens; listen only once.
+  if (globalThis.formFillerReady) return;
+  globalThis.formFillerReady = true;
+  browser.runtime.onMessage.addListener((request: PageRequest, _sender, reply) => {
+    reply(answer(request));
+  });
+  // Closing the popup cuts this connection, and the marks go away with it.
+  browser.runtime.onConnect.addListener((port) => port.onDisconnect.addListener(clear));
+});
