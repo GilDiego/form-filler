@@ -173,8 +173,12 @@ async function start() {
     store.defaultId = current.id;
     await saveStore(store);
   });
-  byId('delete', HTMLButtonElement).addEventListener('click', async () => {
-    if (!confirm(t('confirmDelete', current.name))) return;
+  const confirmation = byId('confirm', HTMLDivElement);
+  confirmation.addEventListener('beforetoggle', () => {
+    byId('confirm-text', HTMLParagraphElement).textContent = t('confirmDelete', current.name);
+  });
+  byId('confirm-yes', HTMLButtonElement).addEventListener('click', async () => {
+    confirmation.hidePopover();
     store.profiles = store.profiles.filter((profile) => profile !== current);
     if (store.profiles.length === 0) store.profiles.push(newProfile(t('firstProfileName')));
     store.defaultId = defaultProfile(store)!.id;

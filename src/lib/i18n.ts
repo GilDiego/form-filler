@@ -8,11 +8,15 @@ export const t = (name: MessageName, ...parts: Array<string | number>): string =
 
 export const kindLabel = (kind: Kind): string => t(`k_${kind}`);
 
-/** Fills every element that has data-t="messageName". */
+/** Fills data-t="messageName" as text and data-t-label="messageName" as the name of an icon button. */
 export function translatePage() {
   document.documentElement.lang = browser.i18n.getUILanguage();
   for (const element of document.querySelectorAll<HTMLElement>('[data-t]')) {
     element.textContent = t(element.dataset.t as MessageName);
+  }
+  for (const element of document.querySelectorAll<HTMLElement>('[data-t-label]')) {
+    element.title = t(element.dataset.tLabel as MessageName);
+    element.setAttribute('aria-label', element.title);
   }
 }
 

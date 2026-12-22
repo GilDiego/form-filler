@@ -17,6 +17,19 @@
         <label><span data-t="profile"></span> <select id="profile"></select></label>
         <button id="new" type="button" data-t="newProfile"></button>
         <label><input id="default" type="radio" /> <span data-t="makeDefault"></span></label>
+        <button id="delete" type="button" popovertarget="confirm" data-t-label="deleteProfile">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 6h18M8 6V4h8v2M5 6l1 15h12l1-15M10 11v6M14 11v6" />
+          </svg>
+        </button>
+        <div id="confirm" popover role="dialog" aria-labelledby="confirm-text">
+          <button id="confirm-close" type="button" popovertarget="confirm" popovertargetaction="hide" data-t-label="close">✕</button>
+          <p id="confirm-text"></p>
+          <div class="answers">
+            <button id="confirm-yes" class="danger" type="button" data-t="yes"></button>
+            <button type="button" popovertarget="confirm" popovertargetaction="hide" autofocus data-t="no"></button>
+          </div>
+        </div>
       </div>
       <form id="form" autocomplete="off">
         <label class="field"><span data-t="profileName"></span><input id="name" required /></label>
@@ -34,7 +47,6 @@
         <div class="bar save">
           <button class="primary" data-t="save"></button>
           <span id="status" role="status"></span>
-          <button id="delete" type="button" data-t="deleteProfile"></button>
         </div>
       </form>
       <h2 data-t="transfer"></h2>

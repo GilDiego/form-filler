@@ -66,10 +66,10 @@
     "message": "Nuevo perfil"
   },
   "deleteProfile": {
-    "message": "Borrar perfil"
+    "message": "Eliminar perfil"
   },
   "confirmDelete": {
-    "message": "¿Borrar el perfil «$1»?"
+    "message": "¿Seguro que quieres eliminar el perfil «$1»?"
   },
   "makeDefault": {
     "message": "Predeterminado en este Chrome"
@@ -241,5 +241,14 @@
   },
   "credits": {
     "message": "Códigos postales de México: GeoNames, CC BY 4.0"
+  },
+  "yes": {
+    "message": "Sí, eliminar"
+  },
+  "no": {
+    "message": "No"
+  },
+  "close": {
+    "message": "Cerrar"
   }
 }

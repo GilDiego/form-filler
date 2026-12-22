@@ -88,6 +88,25 @@ try {
   });
   await shows('Colonia', 'Mi colonia');
   await options.screenshot({ path: path.join(shots, 'options.png'), fullPage: true });
+  // Deleting: "No" and the close button keep the profile, "Yes" removes it.
+  const names = () => options.$$eval('#profile option', (all) => all.map((option) => option.text));
+  const open = () => options.$eval('#confirm', (element) => element.matches(':popover-open'));
+  await options.click('#new');
+  await options.waitForFunction(() => document.querySelectorAll('#profile option').length === 2);
+  for (const button of ['.answers button:last-child', '#confirm-close']) {
+    await options.click('#delete');
+    assert.equal(await open(), true);
+    assert.match(await options.$eval('#confirm-text', (element) => element.textContent), /«Nuevo perfil»/);
+    if (button === '#confirm-close') await options.screenshot({ path: path.join(shots, 'delete.png') });
+    await options.click(button);
+    assert.equal(await open(), false);
+    assert.equal((await names()).length, 2);
+  }
+  await options.click('#delete');
+  await options.click('#confirm-yes');
+  await options.waitForFunction(() => document.querySelectorAll('#profile option').length === 1);
+  assert.deepEqual(await names(), ['Personal 1']);
+  console.log('ok  deleting asks first and removes only that profile');
   await options.evaluate((p) => chrome.storage.local.set({ store: { profiles: [p, { ...p, id: 'b', name: 'Work', data: {} }], defaultId: 'test' } }), profile);
   await pick('País', 'Estados Unidos');
   await shows('Municipio o ciudad', '');

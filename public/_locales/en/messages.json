@@ -69,7 +69,7 @@
     "message": "Delete profile"
   },
   "confirmDelete": {
-    "message": "Delete the profile \"$1\"?"
+    "message": "Are you sure you want to delete the profile \"$1\"?"
   },
   "makeDefault": {
     "message": "Default in this Chrome"
@@ -241,5 +241,14 @@
   },
   "credits": {
     "message": "Postal codes of Mexico: GeoNames, CC BY 4.0"
+  },
+  "yes": {
+    "message": "Yes, delete"
+  },
+  "no": {
+    "message": "No"
+  },
+  "close": {
+    "message": "Close"
   }
 }
