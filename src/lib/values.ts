@@ -54,13 +54,24 @@ export function writtenDate(isoDate: string, hint: string): string {
   return formatBirthDate(isoDate, dateOrder(hint));
 }
 
+const MEXICO = ['mexico', 'mx', 'mex', 'estados unidos mexicanos'];
+const UNITED_STATES = [
+  'united states', 'united states of america', 'usa', 'us', 'u s', 'u s a',
+  'estados unidos', 'estados unidos de america', 'eua', 'ee uu', 'eeuu',
+];
+/** Lists of nationalities may show the nationality or the country. */
+const NATIONALITIES: ReadonlyArray<readonly string[]> = [
+  ['mexicana', 'mexicano', 'mexicano a', 'mexicana o', 'mexican', ...MEXICO],
+  ['american', 'americana', 'americano', 'americano a', 'americana o', 'estadounidense', 'norteamericana', 'norteamericano', ...UNITED_STATES],
+];
+
 const SAME: ReadonlyArray<readonly string[]> = [
   ['ciudad de mexico', 'cdmx', 'distrito federal', 'd f', 'df'],
   ['estado de mexico', 'edomex', 'edo de mexico', 'edo mex'],
   ['male', 'masculino', 'hombre', 'man'],
   ['female', 'femenino', 'mujer', 'woman'],
-  ['mexico', 'mx', 'mex', 'estados unidos mexicanos'],
-  ['mexicana', 'mexicano', 'mexican'],
+  MEXICO,
+  UNITED_STATES,
   ['coahuila', 'coahuila de zaragoza'],
   ['michoacan', 'michoacan de ocampo'],
   ['veracruz', 'veracruz de ignacio de la llave'],
@@ -92,7 +103,8 @@ export function matchOption(options: Option[], wanted: string, kind: Kind): numb
   const texts = options.map((option) => normalize(option.text));
   const values = options.map((option) => normalize(option.value));
 
-  const accepted = new Set([target, ...(SAME.find((group) => group.includes(target)) ?? [])]);
+  const groups = kind === 'nationality' ? NATIONALITIES : SAME;
+  const accepted = new Set([target, ...(groups.find((group) => group.includes(target)) ?? [])]);
   // The State of Mexico is often listed as just "México".
   if (kind === 'state' && target === 'estado de mexico') accepted.add('mexico');
   if (kind === 'birthMonth') for (const name of MONTHS[Number(target) - 1] ?? []) accepted.add(name);

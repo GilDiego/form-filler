@@ -100,3 +100,22 @@ test('an unspecified gender, or one asked as free text, is not filled', () => {
   expect(planFill([report({ kind: 'gender', options: list })], unspecified, null).ready).toEqual([]);
   expect(planFill([report({ kind: 'gender' })], ana, null).ready).toEqual([]);
 });
+
+test.each([
+  ['Mexicana', 'Mexicano'],
+  ['Mexicana', 'Mexicano/a'],
+  ['Mexicana', 'Mexican'],
+  ['Mexicana', 'México'],
+  ['México', 'Mexicana'],
+  ['American', 'United States'],
+  ['American', 'Estadounidense'],
+  ['Estadounidense', 'EE. UU.'],
+  ['United States', 'American'],
+])('nationality %s picks %s', (saved, shown) => {
+  expect(matchOption(options('Selecciona', 'Canadá', 'American Samoa', shown), saved, 'nationality')).toBe(3);
+});
+
+test('Mexico and the United States are never mixed up', () => {
+  expect(matchOption(options('Estados Unidos', 'Estados Unidos Mexicanos'), 'Mexicana', 'nationality')).toBe(1);
+  expect(matchOption(options('Estados Unidos Mexicanos', 'Estados Unidos'), 'American', 'nationality')).toBe(1);
+});
