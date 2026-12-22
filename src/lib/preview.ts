@@ -70,13 +70,16 @@ function draw({ target, text }: Preview, tint: string): HTMLElement {
 function place({ target, text, stillEmpty }: Preview, box: HTMLElement) {
   if (!target.isConnected || !stillEmpty() || !isOnTop(target)) return paint(box, { display: 'none' });
   const rect = target.getBoundingClientRect();
-  const inside = text !== null;
+  // Not clientLeft: in a text box Chrome adds the left padding to it.
+  const style = getComputedStyle(target);
+  const border = (side: string) => (text === null ? 0 : parseFloat(style.getPropertyValue(`border-${side}-width`)) || 0);
+  const [top, right, bottom, left] = ['top', 'right', 'bottom', 'left'].map(border) as [number, number, number, number];
   paint(box, {
     display: 'flex',
-    left: `${rect.left + (inside ? target.clientLeft : 0)}px`,
-    top: `${rect.top + (inside ? target.clientTop : 0)}px`,
-    width: `${inside ? target.clientWidth - iconWidth(target) : rect.width}px`,
-    height: `${inside ? target.clientHeight : rect.height}px`,
+    left: `${rect.left + left}px`,
+    top: `${rect.top + top}px`,
+    width: `${rect.width - left - right - (text === null ? 0 : iconWidth(target))}px`,
+    height: `${rect.height - top - bottom}px`,
   });
 }
 
