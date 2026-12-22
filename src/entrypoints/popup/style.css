@@ -1,10 +1,12 @@
 body { width: 300px; padding: 14px; }
 p { margin: 0 0 8px; }
 #count { font-size: 20px; font-weight: 700; }
-#hidden { color: var(--muted); }
+#detail { padding-left: 10px; border-left: 4px solid #16a34a; }
+#detail:empty, #skipped:empty { display: none; }
+#skipped { padding-left: 10px; border-left: 4px solid #eab308; }
 #address { margin: 0 0 10px; }
 #address label { margin-right: 14px; }
 #chooser { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
 #chooser[hidden] { display: none; }
 #chooser select { flex: 1; }
-#fill { width: 100%; margin-bottom: 8px; }
+#fill { width: 100%; margin-bottom: 12px; }

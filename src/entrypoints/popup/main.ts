@@ -18,7 +18,7 @@ const framesNote = byId('frames', HTMLParagraphElement);
 const chooser = byId('chooser', HTMLLabelElement);
 const select = byId('profile', HTMLSelectElement);
 const fillButton = byId('fill', HTMLButtonElement);
-const legend = byId('legend', HTMLParagraphElement);
+const skipped = byId('skipped', HTMLParagraphElement);
 
 let tabId = -1;
 let frames: Frame[] = [];
@@ -46,15 +46,22 @@ async function show() {
     plan: profile ? planFill(report.fields, profile, unclearAs, report.language) : { ready: [], unclear: 0 },
   }));
   const ready = plans.flatMap(({ plan }) => plan.ready);
+  const filled = frames.flatMap(({ report }) => report.fields.filter(({ status }) => status === 'filled'));
+  const left = plans.flatMap(({ plan }, index) => {
+    const ids = new Set(plan.ready.map(({ value }) => value.id));
+    return frames[index]!.report.fields.filter(({ id, status }) => !ids.has(id) && status !== 'filled');
+  });
+  const done = ready.length === 0 && filled.length > 0;
 
-  count.textContent = total ? t('count', ready.length, total) : t('noFields');
+  count.textContent = total === 0 ? t('noFields') : done ? t('filled', filled.length, total) : t('willFill', ready.length, total);
   hidden.textContent = t('hidden', hiddenTotal);
-  const labels = [...new Set(ready.map(({ kind }) => kindLabel(kind)))];
-  detail.textContent = !profile ? t('noProfile') : labels.length ? t('willFill', labels.join(', ')) : '';
+  const kinds = (done ? filled : ready).flatMap(({ kind }) => (kind ? [kindLabel(kind)] : []));
+  detail.textContent = profile ? [...new Set(kinds)].join(', ') : t('noProfile');
+  const names = [...new Set(left.map(({ label }) => label).filter(Boolean))].join(', ');
+  skipped.textContent = left.length === 0 ? '' : names ? t('skippedNames', left.length, names) : t('skipped', left.length);
   address.hidden = sum(plans.map(({ plan }) => plan.unclear)) === 0;
   framesNote.hidden = blocked === 0;
   framesNote.textContent = t('blockedFrames', blocked);
-  legend.hidden = total === 0;
   fillButton.disabled = ready.length === 0 || (!address.hidden && unclearAs === null);
 
   await Promise.all(

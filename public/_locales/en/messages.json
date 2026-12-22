@@ -14,20 +14,14 @@
   "fill": {
     "message": "Fill"
   },
-  "count": {
-    "message": "$1 of $2 visible"
-  },
   "hidden": {
-    "message": "Hidden, left alone: $1"
+    "message": "Hidden fields, left alone: $1"
   },
   "willFill": {
-    "message": "Will fill: $1"
+    "message": "Will fill $1 of $2 fields"
   },
   "filled": {
-    "message": "Filled $1 of $2 visible"
-  },
-  "legend": {
-    "message": "Green: will be filled. Yellow: left as it is."
+    "message": "Filled $1 of $2 fields"
   },
   "whichAddress": {
     "message": "Which address do these fields want?"
@@ -256,5 +250,11 @@
   },
   "allCountries": {
     "message": "All countries"
+  },
+  "skipped": {
+    "message": "Won't fill: $1"
+  },
+  "skippedNames": {
+    "message": "Won't fill $1: $2"
   }
 }

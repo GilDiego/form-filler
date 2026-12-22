@@ -159,22 +159,40 @@ function optionsOf({ control, radios }: Field): FieldReport['options'] {
 }
 
 let fields: Field[] = [];
-const marked = new Map<HTMLElement, { outline: string; offset: string }>();
+/** Fields this extension wrote in, so they are not shown as left alone afterwards. */
+const written = new WeakSet<Control>();
+const marked = new Map<HTMLElement, Array<{ name: string; value: string; priority: string }>>();
 
-function mark(field: Field, color: string) {
+function mark(field: Field, willFill: boolean) {
   const target = field.radios ? (field.control.closest<HTMLElement>('fieldset, [role="radiogroup"]') ?? field.control) : field.control;
-  if (!marked.has(target)) marked.set(target, { outline: target.style.outline, offset: target.style.outlineOffset });
-  target.style.setProperty('outline', `3px solid ${color}`, 'important');
-  target.style.setProperty('outline-offset', '1px', 'important');
+  const look: Record<string, string> = {
+    outline: `3px solid ${willFill ? GREEN : YELLOW}`,
+    'outline-offset': '1px',
+    // An inner shadow this big paints the whole field grey without touching its background.
+    ...(!willFill && { 'box-shadow': 'inset 0 0 0 100vmax rgb(110 110 110 / 0.35)' }),
+  };
+  unmark(target);
+  const before = Object.keys(look).map((name) => ({
+    name,
+    value: target.style.getPropertyValue(name),
+    priority: target.style.getPropertyPriority(name),
+  }));
+  marked.set(target, before);
+  for (const [name, value] of Object.entries(look)) target.style.setProperty(name, value, 'important');
+}
+
+function unmark(element: HTMLElement) {
+  for (const { name, value, priority } of marked.get(element) ?? []) element.style.setProperty(name, value, priority);
+  if (marked.delete(element) && !element.getAttribute('style')) element.removeAttribute('style');
 }
 
 function clear() {
-  for (const [element, before] of marked) {
-    element.style.outline = before.outline;
-    element.style.outlineOffset = before.offset;
-    if (!element.getAttribute('style')) element.removeAttribute('style');
-  }
-  marked.clear();
+  for (const element of [...marked.keys()]) unmark(element);
+}
+
+function statusOf(field: Field): FieldReport['status'] {
+  if (isEmpty(field)) return isLocked(field) ? 'busy' : 'empty';
+  return written.has(field.control) ? 'filled' : 'busy';
 }
 
 function scan(): ScanReport {
@@ -200,12 +218,13 @@ function scan(): ScanReport {
     language: document.documentElement.lang.toLowerCase().startsWith('en') ? 'en' : 'es',
     fields: fields.map((field, id) => ({
       id,
+      label: (texts.get(field)!.visible[0] ?? '').replace(/[\s*:]+$/, '').slice(0, 40),
       ...reports.get(field)!,
       hint: [field.control.getAttribute('placeholder') ?? '', ...labelTexts(field.control), scriptedDateFormat(field.control)].join(' '),
       options: optionsOf(field),
       maxLength: field.control instanceof HTMLSelectElement ? -1 : field.control.maxLength,
       inputType: field.control.type,
-      status: isEmpty(field) && !isLocked(field) ? 'empty' : 'busy',
+      status: statusOf(field),
     })),
     hidden: all.length - fields.length,
     blockedFrames: [...document.querySelectorAll('iframe')].filter((frame) => !frame.contentDocument && !CAPTCHA.test(frame.src) && isVisible(frame)).length,
@@ -224,11 +243,10 @@ function write(field: Field, value: FillValue): boolean {
   } else {
     control.value = value.text;
   }
-  const written = control.value;
   control.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
   control.dispatchEvent(new Event('change', { bubbles: true }));
   control.dispatchEvent(new FocusEvent('blur'));
-  return written !== '' && control.value !== '';
+  return control.value !== '';
 }
 
 function fill(values: FillValue[]): FillReport {
@@ -237,7 +255,9 @@ function fill(values: FillValue[]): FillReport {
     const field = fields[value.id];
     // The page may have changed since the scan, or because of the previous field: look again.
     if (!field?.control.isConnected || !isEmpty(field) || isLocked(field) || !fieldIsVisible(field)) continue;
-    if (write(field, value)) filled.push(value.id);
+    if (!write(field, value)) continue;
+    written.add(field.control);
+    filled.push(value.id);
   }
   return { filled };
 }
@@ -248,7 +268,7 @@ function answer(request: PageRequest): ScanReport | FillReport | true {
       return scan();
     case 'mark': {
       const ready = new Set(request.ready);
-      fields.forEach((field, id) => mark(field, ready.has(id) ? GREEN : YELLOW));
+      fields.forEach((field, id) => mark(field, ready.has(id) || statusOf(field) === 'filled'));
       return true;
     }
     case 'fill':

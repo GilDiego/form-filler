@@ -2,7 +2,7 @@
 
 Chrome extension that marks, counts and fills the visible personal-data fields of a page. English and Spanish, with a section for Mexican data (CURP, RFC, tax address).
 
-1. Click the icon: fields to fill turn green, the rest yellow, and the popup says `8 of 10 visible · Hidden, left alone: 3`.
+1. Click the icon: fields to fill turn green, the rest yellow and shaded, and the popup says `Will fill 8 of 10 fields`, what goes in them, what is left alone and how many fields are hidden.
 2. Click **Fill**. Hidden fields, fields with text, cards and passwords are left alone. Nothing is ever submitted.
 3. Close the popup and the marks go away.
 

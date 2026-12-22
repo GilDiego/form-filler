@@ -14,20 +14,14 @@
   "fill": {
     "message": "Llenar"
   },
-  "count": {
-    "message": "$1 de $2 visibles"
-  },
   "hidden": {
-    "message": "Ocultos sin tocar: $1"
+    "message": "Campos ocultos, sin tocar: $1"
   },
   "willFill": {
-    "message": "Va a llenar: $1"
+    "message": "Se llenarán $1 de $2 campos"
   },
   "filled": {
-    "message": "Llenados $1 de $2 visibles"
-  },
-  "legend": {
-    "message": "Verde: se va a llenar. Amarillo: se queda como está."
+    "message": "Se llenaron $1 de $2 campos"
   },
   "whichAddress": {
     "message": "¿Qué dirección piden estos campos?"
@@ -256,5 +250,11 @@
   },
   "allCountries": {
     "message": "Todos los países"
+  },
+  "skipped": {
+    "message": "No se llenarán: $1"
+  },
+  "skippedNames": {
+    "message": "No se llenarán $1: $2"
   }
 }

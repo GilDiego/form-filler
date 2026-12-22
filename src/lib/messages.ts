@@ -4,14 +4,16 @@ import type { PageLanguage } from './country';
 /** What the page tells the popup about each field. Never includes what is typed in it. */
 export interface FieldReport {
   id: number;
+  /** How the page calls it, to name the fields that are left alone. */
+  label: string;
   kind: Kind | null;
   scope: Scope;
   hint: string;
   options: Array<{ text: string; value: string }> | null;
   maxLength: number;
   inputType: string;
-  /** 'busy': it already has something, or the page does not let anyone edit it. */
-  status: 'empty' | 'busy';
+  /** 'filled': by this extension, since the page was opened. 'busy': it already has something, or the page does not let anyone edit it. */
+  status: 'empty' | 'busy' | 'filled';
 }
 
 export interface ScanReport {

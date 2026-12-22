@@ -133,7 +133,7 @@ try {
   const popup = await (await popupTarget()).asPage();
   await until(popup, 'count', '\\d');
   const read = (id) => popup.$eval(`#${id}`, (element) => element.textContent);
-  console.log('    popup:', await read('count'), '|', await read('hidden'), '|', await read('detail'), '|', await read('frames'));
+  console.log('    popup:', await read('count'), '|', await read('hidden'), '|', await read('detail'), '|', await read('skipped'), '|', await read('frames'));
 
   assert.deepEqual(await values(), before);
   console.log('ok  opening it writes nothing');
@@ -144,6 +144,9 @@ try {
   console.log('ok  counts 7 hidden and asks which address');
   assert.match(await page.$eval('#n', (element) => element.style.outline), /rgb\(22, 163, 74\)/);
   assert.match(await page.$eval('#card', (element) => element.style.outline), /rgb\(234, 179, 8\)/);
+  assert.match(await page.$eval('#card', (element) => element.style.boxShadow), /inset/);
+  assert.equal(await page.$eval('#n', (element) => element.style.boxShadow), '');
+  assert.match(await read('skipped'), /Número de tarjeta/);
   assert.equal(await page.$eval('#search', (element) => element.style.outline), '');
   assert.match(await read('count'), / 19 /);
   assert.equal(await page.evaluate(() => scrollY), 0);
@@ -154,7 +157,7 @@ try {
   await page.screenshot({ path: path.join(shots, 'marked.png') });
   await popup.screenshot({ path: path.join(shots, 'popup.png') });
   await popup.click('#fill');
-  await until(popup, 'count', '^(Filled|Llenados)');
+  await until(popup, 'count', '^(Filled|Se llenaron)');
   const after = await values();
   assert.deepEqual(after, {
     ...before,
@@ -162,6 +165,9 @@ try {
     st: 'Calle 1', ext: '10', state: '31', country: 'MEX', refs: 'Portón azul', rfc: profile.data.rfc, cp: '06000', city: 'Mérida', col: 'Centro',
   });
   assert.equal(Number(/\d+/.exec(await read('count'))[0]), promised);
+  await popup.screenshot({ path: path.join(shots, 'popup-filled.png') });
+  assert.match(await page.$eval('#n', (element) => element.style.outline), /rgb\(22, 163, 74\)/);
+  assert.doesNotMatch(await read('skipped'), /Nombre/);
   console.log('ok  fills exactly the promised fields; hidden, card, comments and typed email untouched');
   assert.equal(await page.evaluate(() => window.submitted), 0);
   assert.ok((await page.evaluate(() => window.events)).includes('n'));
