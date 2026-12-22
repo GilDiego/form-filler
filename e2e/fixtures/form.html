@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8" />
+<title>Form Filler test page</title>
+<style>
+  body { font: 16px system-ui; max-width: 640px; margin: 24px auto; background: #fff; color: #111; }
+  .row { margin: 10px 0; } label { display: block; } .cut { overflow: hidden; height: 0; }
+  .under { position: relative; width: 220px; height: 30px; } .under input { width: 200px; }
+  .lid { position: absolute; inset: 0; background: #fff; }
+</style>
+<form id="main">
+  <h2>Datos personales</h2>
+  <div class="row"><label for="n">Nombre</label><input id="n" name="user[name]" /></div>
+  <div class="row"><label>Apellido <input id="ap" /></label></div>
+  <div class="row"><label>Apellido materno <input id="am" /></label></div>
+  <div class="row"><label>Correo <input id="mail" type="email" value="ya@escrito.test" /></label></div>
+  <div class="row"><label>Celular <input id="cel" type="tel" maxlength="10" /></label></div>
+  <div class="row"><label>CURP <input id="curp" /></label></div>
+  <div class="row"><label>Fecha de nacimiento <input id="born" type="date" /></label></div>
+  <fieldset><legend>Sexo</legend>
+    <label><input type="radio" name="sx" value="H" /> Hombre</label><label><input type="radio" name="sx" value="M" /> Mujer</label>
+  </fieldset>
+  <div class="row"><label>Comentarios <textarea id="notes"></textarea></label></div>
+  <div class="row"><label>Número de tarjeta <input id="card" /></label></div>
+  <h2>Dirección de envío</h2>
+  <div class="row"><label>Calle <input id="st" /></label></div>
+  <div class="row"><label>Número exterior <input id="ext" /></label></div>
+  <div class="row"><label>Estado <select id="state"><option value="">Selecciona</option><option value="9">CDMX</option><option value="31">Yucatán</option></select></label></div>
+  <div style="height: 900px"></div>
+  <h2>Hidden on purpose</h2>
+  <div style="display: none"><label>Teléfono <input id="h1" /></label></div>
+  <div style="opacity: 0"><label>Teléfono <input id="h2" /></label></div>
+  <div style="position: absolute; left: -9999px"><label>Teléfono <input id="h3" /></label></div>
+  <input id="h4" aria-label="CURP" style="width: 1px; height: 1px; padding: 0; border: 0" />
+  <div class="cut"><label>RFC <input id="h5" /></label></div>
+  <div class="under"><input id="h6" aria-label="Código postal" /><div class="lid"></div></div>
+  <input id="h7" aria-label="Colonia" style="clip-path: inset(100%)" />
+  <input type="hidden" name="csrf" value="x" />
+  <button>Enviar</button>
+</form>
+<form id="tax">
+  <div class="row"><label>RFC <input id="rfc" /></label></div>
+  <div class="row"><label>Código postal <input id="cp" /></label></div>
+</form>
+<div id="shadow"></div>
+<iframe src="/frame.html" title="same site"></iframe>
+<iframe id="other" title="other site"></iframe>
+<script>
+  const root = document.querySelector('#shadow').attachShadow({ mode: 'open' });
+  root.innerHTML = '<label>Municipio <input id="city"></label>';
+  document.querySelector('#other').src = location.href.replace('127.0.0.1', 'localhost').replace('form.html', 'frame.html');
+  window.submitted = 0; window.events = [];
+  for (const form of document.forms) form.addEventListener('submit', (e) => { e.preventDefault(); window.submitted += 1; });
+  document.addEventListener('input', (e) => window.events.push(e.target.id));
+</script>
+</html>
