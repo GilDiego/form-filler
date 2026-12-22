@@ -18,7 +18,11 @@
     <button id="fill" class="primary" data-t="fill" disabled></button>
     <div id="rest">
       <p id="skipped" class="note"></p>
-      <p id="hidden" class="note"></p>
+      <div id="hidden-row" class="note" hidden>
+        <span id="hidden"></span>
+        <button id="why" type="button" aria-describedby="why-text" data-t-label="hiddenWhyLabel">?</button>
+        <p id="why-text" role="tooltip" data-t="hiddenWhy"></p>
+      </div>
       <p id="frames" class="note" hidden></p>
     </div>
     <button id="edit" class="link" data-t="editData"></button>

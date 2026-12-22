@@ -151,6 +151,13 @@ try {
   assert.match(await read('count'), / 19 /);
   assert.equal(await page.evaluate(() => scrollY), 0);
 
+  assert.match(await read('detail'), /^Nombre, Apellido, Apellido materno, Celular, CURP/);
+  const tip = () => popup.$eval('#why-text', (element) => getComputedStyle(element).visibility);
+  assert.equal(await tip(), 'hidden');
+  await popup.hover('#why');
+  assert.equal(await tip(), 'visible');
+  assert.ok(await popup.$eval('#why-text', (element) => element.getBoundingClientRect().top >= 0));
+  await popup.screenshot({ path: path.join(shots, 'popup-why.png') });
   await popup.click('input[value=fiscal]');
   await popup.waitForFunction(() => !document.getElementById('fill').disabled);
   const promised = Number(/\d+/.exec(await read('count'))[0]);

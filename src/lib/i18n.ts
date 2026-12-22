@@ -15,8 +15,10 @@ export function translatePage() {
     element.textContent = t(element.dataset.t as MessageName);
   }
   for (const element of document.querySelectorAll<HTMLElement>('[data-t-label]')) {
-    element.title = t(element.dataset.tLabel as MessageName);
-    element.setAttribute('aria-label', element.title);
+    const name = t(element.dataset.tLabel as MessageName);
+    element.setAttribute('aria-label', name);
+    // Buttons with a tooltip of their own do not need the browser's.
+    if (!element.hasAttribute('aria-describedby')) element.title = name;
   }
 }
 

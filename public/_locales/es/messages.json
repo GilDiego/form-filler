@@ -256,5 +256,11 @@
   },
   "skippedNames": {
     "message": "No se llenarán $1: $2"
+  },
+  "hiddenWhyLabel": {
+    "message": "¿Qué son los campos ocultos?"
+  },
+  "hiddenWhy": {
+    "message": "Campos que están en la página, pero que no puedes ver. Casi siempre son inofensivos, como los de un menú cerrado, pero un sitio podría usarlos para obtener tus datos sin que te des cuenta. Por eso nunca los llenamos."
   }
 }

@@ -256,5 +256,11 @@
   },
   "skippedNames": {
     "message": "Won't fill $1: $2"
+  },
+  "hiddenWhyLabel": {
+    "message": "What are hidden fields?"
+  },
+  "hiddenWhy": {
+    "message": "Fields that are in the page but that you can't see. Most are harmless, like a closed menu, but a site could use them to collect data without you noticing. That's why we never fill them."
   }
 }

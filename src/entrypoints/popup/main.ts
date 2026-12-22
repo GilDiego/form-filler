@@ -1,5 +1,5 @@
 import { byId, kindLabel, t, translatePage } from '../../lib/i18n';
-import type { FillReport, PageRequest, ScanReport } from '../../lib/messages';
+import type { FieldReport, FillReport, PageRequest, ScanReport } from '../../lib/messages';
 import { planFill, type Plan } from '../../lib/plan';
 import { defaultProfile, type Profile } from '../../lib/profile';
 import { loadStore } from '../../lib/store';
@@ -11,7 +11,8 @@ interface Frame {
 }
 
 const count = byId('count', HTMLParagraphElement);
-const hidden = byId('hidden', HTMLParagraphElement);
+const hidden = byId('hidden', HTMLSpanElement);
+const hiddenRow = byId('hidden-row', HTMLDivElement);
 const detail = byId('detail', HTMLParagraphElement);
 const address = byId('address', HTMLFieldSetElement);
 const framesNote = byId('frames', HTMLParagraphElement);
@@ -30,6 +31,12 @@ const send = <T>(frameId: number, request: PageRequest): Promise<T> => browser.t
 const sum = (numbers: number[]) => numbers.reduce((total, value) => total + value, 0);
 const visibleTotal = () => sum(frames.map(({ report }) => report.fields.length));
 
+/** Fields as the page calls them. One without a readable label gets the name of its data. */
+function fieldNames(fields: FieldReport[]): string {
+  const names = fields.map(({ label, kind }) => label || (kind ? kindLabel(kind) : ''));
+  return [...new Set(names.filter(Boolean))].join(', ');
+}
+
 async function scan() {
   const injected = await browser.scripting.executeScript({ target: { tabId, allFrames: true }, files: ['/page.js'] });
   frames = await Promise.all(
@@ -47,17 +54,22 @@ async function show() {
   }));
   const ready = plans.flatMap(({ plan }) => plan.ready);
   const filled = frames.flatMap(({ report }) => report.fields.filter(({ status }) => status === 'filled'));
-  const left = plans.flatMap(({ plan }, index) => {
+  const willFill: FieldReport[] = [];
+  const left: FieldReport[] = [];
+  plans.forEach(({ plan }, index) => {
     const ids = new Set(plan.ready.map(({ value }) => value.id));
-    return frames[index]!.report.fields.filter(({ id, status }) => !ids.has(id) && status !== 'filled');
+    for (const field of frames[index]!.report.fields) {
+      if (ids.has(field.id)) willFill.push(field);
+      else if (field.status !== 'filled') left.push(field);
+    }
   });
   const done = ready.length === 0 && filled.length > 0;
 
   count.textContent = total === 0 ? t('noFields') : done ? t('filled', filled.length, total) : t('willFill', ready.length, total);
   hidden.textContent = t('hidden', hiddenTotal);
-  const kinds = (done ? filled : ready).flatMap(({ kind }) => (kind ? [kindLabel(kind)] : []));
-  detail.textContent = profile ? [...new Set(kinds)].join(', ') : t('noProfile');
-  const names = [...new Set(left.map(({ label }) => label).filter(Boolean))].join(', ');
+  hiddenRow.hidden = hiddenTotal === 0;
+  detail.textContent = profile ? fieldNames(done ? filled : willFill) : t('noProfile');
+  const names = fieldNames(left);
   skipped.textContent = left.length === 0 ? '' : names ? t('skippedNames', left.length, names) : t('skipped', left.length);
   address.hidden = sum(plans.map(({ plan }) => plan.unclear)) === 0;
   framesNote.hidden = blocked === 0;
