@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Form Filler</title>
+    <link rel="stylesheet" href="../../lib/theme.css" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <p id="count" role="status"></p>
+    <p id="hidden"></p>
+    <p id="detail"></p>
+    <fieldset id="address" hidden>
+      <legend data-t="whichAddress"></legend>
+      <label><input type="radio" name="scope" value="home" /> <span data-t="home"></span></label>
+      <label><input type="radio" name="scope" value="fiscal" /> <span data-t="fiscal"></span></label>
+    </fieldset>
+    <p id="frames" class="note" hidden></p>
+    <label id="chooser" hidden><span data-t="profile"></span> <select id="profile"></select></label>
+    <button id="fill" class="primary" data-t="fill" disabled></button>
+    <p id="legend" class="note" data-t="legend" hidden></p>
+    <button id="edit" class="link" data-t="editData"></button>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

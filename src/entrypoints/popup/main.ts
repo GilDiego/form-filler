@@ -1,0 +1,112 @@
+import { byId, kindLabel, t, translatePage } from '../../lib/i18n';
+import type { FillReport, PageRequest, ScanReport } from '../../lib/messages';
+import { planFill, type Plan } from '../../lib/plan';
+import { defaultProfile, type Profile } from '../../lib/profile';
+import { loadStore } from '../../lib/store';
+
+/** The page and each frame of the same site answer on their own. */
+interface Frame {
+  frameId: number;
+  report: ScanReport;
+}
+
+const count = byId('count', HTMLParagraphElement);
+const hidden = byId('hidden', HTMLParagraphElement);
+const detail = byId('detail', HTMLParagraphElement);
+const address = byId('address', HTMLFieldSetElement);
+const framesNote = byId('frames', HTMLParagraphElement);
+const chooser = byId('chooser', HTMLLabelElement);
+const select = byId('profile', HTMLSelectElement);
+const fillButton = byId('fill', HTMLButtonElement);
+const legend = byId('legend', HTMLParagraphElement);
+
+let tabId = -1;
+let frames: Frame[] = [];
+let plans: Array<{ frameId: number; plan: Plan }> = [];
+let profile: Profile | undefined;
+let unclearAs: 'home' | 'fiscal' | null = null;
+
+const send = <T>(frameId: number, request: PageRequest): Promise<T> => browser.tabs.sendMessage(tabId, request, { frameId });
+const sum = (numbers: number[]) => numbers.reduce((total, value) => total + value, 0);
+const visibleTotal = () => sum(frames.map(({ report }) => report.fields.length));
+
+async function scan() {
+  const injected = await browser.scripting.executeScript({ target: { tabId, allFrames: true }, files: ['/page.js'] });
+  frames = await Promise.all(
+    injected.map(async ({ frameId }) => ({ frameId, report: await send<ScanReport>(frameId, { type: 'scan' }) })),
+  );
+}
+
+async function show() {
+  const total = visibleTotal();
+  const hiddenTotal = sum(frames.map(({ report }) => report.hidden));
+  const blocked = sum(frames.map(({ report }) => report.blockedFrames));
+  plans = frames.map(({ frameId, report }) => ({
+    frameId,
+    plan: profile ? planFill(report.fields, profile, unclearAs) : { ready: [], unclear: 0 },
+  }));
+  const ready = plans.flatMap(({ plan }) => plan.ready);
+
+  count.textContent = total ? t('count', ready.length, total) : t('noFields');
+  hidden.textContent = t('hidden', hiddenTotal);
+  const labels = [...new Set(ready.map(({ kind }) => kindLabel(kind)))];
+  detail.textContent = !profile ? t('noProfile') : labels.length ? t('willFill', labels.join(', ')) : '';
+  address.hidden = sum(plans.map(({ plan }) => plan.unclear)) === 0;
+  framesNote.hidden = blocked === 0;
+  framesNote.textContent = t('blockedFrames', blocked);
+  legend.hidden = total === 0;
+  fillButton.disabled = ready.length === 0 || (!address.hidden && unclearAs === null);
+
+  await Promise.all(
+    plans.map(({ frameId, plan }) => send(frameId, { type: 'mark', ready: plan.ready.map(({ value }) => value.id) })),
+  );
+}
+
+async function fill() {
+  fillButton.disabled = true;
+  const reports = await Promise.all(
+    plans.map(({ frameId, plan }) => send<FillReport>(frameId, { type: 'fill', values: plan.ready.map(({ value }) => value) })),
+  );
+  const filled = sum(reports.map((report) => report.filled.length));
+  // Some lists load after others are filled (state, then city), so look again.
+  await scan();
+  await show();
+  count.textContent = t('filled', filled, visibleTotal());
+}
+
+async function start() {
+  translatePage();
+  byId('edit', HTMLButtonElement).addEventListener('click', () => {
+    void browser.runtime.openOptionsPage();
+    window.close();
+  });
+
+  const store = await loadStore();
+  profile = defaultProfile(store);
+  for (const { id, name } of store.profiles) select.add(new Option(name, id, false, id === profile?.id));
+  chooser.hidden = store.profiles.length < 2;
+
+  const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+  tabId = tab?.id ?? -1;
+  try {
+    await scan();
+  } catch {
+    count.textContent = t('noAccess');
+    return;
+  }
+  browser.tabs.connect(tabId);
+  await show();
+
+  select.addEventListener('change', () => {
+    profile = store.profiles.find(({ id }) => id === select.value);
+    void show();
+  });
+  address.addEventListener('change', () => {
+    const picked = address.querySelector<HTMLInputElement>('input:checked')?.value;
+    unclearAs = picked === 'home' || picked === 'fiscal' ? picked : null;
+    void show();
+  });
+  fillButton.addEventListener('click', () => void fill());
+}
+
+void start();

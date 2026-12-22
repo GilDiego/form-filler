@@ -1,0 +1,230 @@
+{
+  "extName": {
+    "message": "Form Filler"
+  },
+  "extDescription": {
+    "message": "Marks, counts and fills the visible personal-data fields of a page. Your data stays in your browser."
+  },
+  "profile": {
+    "message": "Profile"
+  },
+  "editData": {
+    "message": "Edit my data"
+  },
+  "fill": {
+    "message": "Fill"
+  },
+  "count": {
+    "message": "$1 of $2 visible"
+  },
+  "hidden": {
+    "message": "Hidden, left alone: $1"
+  },
+  "willFill": {
+    "message": "Will fill: $1"
+  },
+  "filled": {
+    "message": "Filled $1 of $2 visible"
+  },
+  "legend": {
+    "message": "Green: will be filled. Yellow: left as it is."
+  },
+  "whichAddress": {
+    "message": "Which address do these fields want?"
+  },
+  "home": {
+    "message": "Home"
+  },
+  "fiscal": {
+    "message": "Tax"
+  },
+  "noProfile": {
+    "message": "Save your data first. It takes one form."
+  },
+  "noAccess": {
+    "message": "This page does not allow extensions."
+  },
+  "noFields": {
+    "message": "No visible fields here."
+  },
+  "blockedFrames": {
+    "message": "Embedded frames from another site, not checked: $1"
+  },
+  "optTitle": {
+    "message": "My data"
+  },
+  "optIntro": {
+    "message": "Everything is optional: fill in only what you want the extension to write for you."
+  },
+  "optPrivacy": {
+    "message": "Your data stays in this Chrome profile. It is never sent to us or to any server. It is not encrypted: someone with access to your computer user could read it."
+  },
+  "optHow": {
+    "message": "To use it, open a page with a form, click the extension icon, check the marked fields and click Fill."
+  },
+  "newProfile": {
+    "message": "New profile"
+  },
+  "deleteProfile": {
+    "message": "Delete profile"
+  },
+  "confirmDelete": {
+    "message": "Delete the profile \"$1\"?"
+  },
+  "makeDefault": {
+    "message": "Default in this Chrome"
+  },
+  "profileName": {
+    "message": "Profile name"
+  },
+  "firstProfileName": {
+    "message": "Personal"
+  },
+  "save": {
+    "message": "Save"
+  },
+  "saved": {
+    "message": "Saved"
+  },
+  "unsaved": {
+    "message": "Unsaved changes"
+  },
+  "person": {
+    "message": "About you"
+  },
+  "homeAddress": {
+    "message": "Home address"
+  },
+  "mexico": {
+    "message": "Mexico"
+  },
+  "mexicoHint": {
+    "message": "CURP, RFC and tax data"
+  },
+  "fiscalAddress": {
+    "message": "Tax address"
+  },
+  "copyHome": {
+    "message": "Copy home address"
+  },
+  "transfer": {
+    "message": "Move to another Chrome"
+  },
+  "transferHint": {
+    "message": "The exported file is not encrypted. Delete it after importing it."
+  },
+  "export": {
+    "message": "Export this profile"
+  },
+  "exportAll": {
+    "message": "Export all"
+  },
+  "import": {
+    "message": "Import file"
+  },
+  "imported": {
+    "message": "Imported: $1"
+  },
+  "importFailed": {
+    "message": "That file is not a Form Filler export."
+  },
+  "male": {
+    "message": "Male"
+  },
+  "female": {
+    "message": "Female"
+  },
+  "k_givenName": {
+    "message": "First name(s)"
+  },
+  "k_paternalSurname": {
+    "message": "Paternal surname"
+  },
+  "k_maternalSurname": {
+    "message": "Maternal surname"
+  },
+  "k_email": {
+    "message": "Email"
+  },
+  "k_phoneCode": {
+    "message": "Country code"
+  },
+  "k_phone": {
+    "message": "Phone"
+  },
+  "k_birthDate": {
+    "message": "Birth date"
+  },
+  "k_sex": {
+    "message": "Sex"
+  },
+  "k_nationality": {
+    "message": "Nationality"
+  },
+  "k_curp": {
+    "message": "CURP"
+  },
+  "k_rfc": {
+    "message": "RFC"
+  },
+  "k_legalName": {
+    "message": "Legal name"
+  },
+  "k_taxRegime": {
+    "message": "Tax regime (code)"
+  },
+  "k_cfdiUse": {
+    "message": "CFDI use (code)"
+  },
+  "k_street": {
+    "message": "Street"
+  },
+  "k_exterior": {
+    "message": "Exterior number"
+  },
+  "k_interior": {
+    "message": "Interior number"
+  },
+  "k_neighborhood": {
+    "message": "Neighborhood"
+  },
+  "k_postalCode": {
+    "message": "Postal code"
+  },
+  "k_city": {
+    "message": "City or municipality"
+  },
+  "k_state": {
+    "message": "State"
+  },
+  "k_country": {
+    "message": "Country"
+  },
+  "k_fullName": {
+    "message": "Full name"
+  },
+  "k_firstGivenName": {
+    "message": "First name"
+  },
+  "k_otherGivenNames": {
+    "message": "Middle name"
+  },
+  "k_surnames": {
+    "message": "Surnames"
+  },
+  "k_phoneFull": {
+    "message": "Phone"
+  },
+  "k_birthDay": {
+    "message": "Birth day"
+  },
+  "k_birthMonth": {
+    "message": "Birth month"
+  },
+  "k_birthYear": {
+    "message": "Birth year"
+  },
+  "k_streetLine": {
+    "message": "Address"
+  }
+}

@@ -1,0 +1,230 @@
+{
+  "extName": {
+    "message": "Form Filler"
+  },
+  "extDescription": {
+    "message": "Resalta, cuenta y llena los campos visibles de datos personales. Tus datos se quedan en tu navegador."
+  },
+  "profile": {
+    "message": "Perfil"
+  },
+  "editData": {
+    "message": "Editar mis datos"
+  },
+  "fill": {
+    "message": "Llenar"
+  },
+  "count": {
+    "message": "$1 de $2 visibles"
+  },
+  "hidden": {
+    "message": "Ocultos sin tocar: $1"
+  },
+  "willFill": {
+    "message": "Va a llenar: $1"
+  },
+  "filled": {
+    "message": "Llenados $1 de $2 visibles"
+  },
+  "legend": {
+    "message": "Verde: se va a llenar. Amarillo: se queda como está."
+  },
+  "whichAddress": {
+    "message": "¿Qué dirección piden estos campos?"
+  },
+  "home": {
+    "message": "Personal"
+  },
+  "fiscal": {
+    "message": "Fiscal"
+  },
+  "noProfile": {
+    "message": "Primero guarda tus datos en el formulario."
+  },
+  "noAccess": {
+    "message": "Esta página no permite extensiones."
+  },
+  "noFields": {
+    "message": "Aquí no hay campos visibles."
+  },
+  "blockedFrames": {
+    "message": "Marcos incrustados de otro sitio sin revisar: $1"
+  },
+  "optTitle": {
+    "message": "Mis datos"
+  },
+  "optIntro": {
+    "message": "Todo es opcional: llena solo lo que quieras que la extensión escriba por ti."
+  },
+  "optPrivacy": {
+    "message": "Tus datos se quedan en este perfil de Chrome. No se nos envían ni van a ningún servidor. No están cifrados: alguien con acceso a tu usuario de la computadora podría leerlos."
+  },
+  "optHow": {
+    "message": "Para usarla, abre una página con un formulario, da clic en el ícono de la extensión, revisa los campos resaltados y da clic en Llenar."
+  },
+  "newProfile": {
+    "message": "Nuevo perfil"
+  },
+  "deleteProfile": {
+    "message": "Borrar perfil"
+  },
+  "confirmDelete": {
+    "message": "¿Borrar el perfil «$1»?"
+  },
+  "makeDefault": {
+    "message": "Predeterminado en este Chrome"
+  },
+  "profileName": {
+    "message": "Nombre del perfil"
+  },
+  "firstProfileName": {
+    "message": "Personal"
+  },
+  "save": {
+    "message": "Guardar"
+  },
+  "saved": {
+    "message": "Guardado"
+  },
+  "unsaved": {
+    "message": "Cambios sin guardar"
+  },
+  "person": {
+    "message": "Sobre ti"
+  },
+  "homeAddress": {
+    "message": "Dirección personal"
+  },
+  "mexico": {
+    "message": "México"
+  },
+  "mexicoHint": {
+    "message": "CURP, RFC y datos fiscales"
+  },
+  "fiscalAddress": {
+    "message": "Dirección fiscal"
+  },
+  "copyHome": {
+    "message": "Copiar la dirección personal"
+  },
+  "transfer": {
+    "message": "Llevar a otro Chrome"
+  },
+  "transferHint": {
+    "message": "El archivo exportado no está cifrado. Bórralo después de importarlo."
+  },
+  "export": {
+    "message": "Exportar este perfil"
+  },
+  "exportAll": {
+    "message": "Exportar todos"
+  },
+  "import": {
+    "message": "Importar archivo"
+  },
+  "imported": {
+    "message": "Importados: $1"
+  },
+  "importFailed": {
+    "message": "Ese archivo no es una exportación de Form Filler."
+  },
+  "male": {
+    "message": "Masculino"
+  },
+  "female": {
+    "message": "Femenino"
+  },
+  "k_givenName": {
+    "message": "Nombre(s)"
+  },
+  "k_paternalSurname": {
+    "message": "Apellido paterno"
+  },
+  "k_maternalSurname": {
+    "message": "Apellido materno"
+  },
+  "k_email": {
+    "message": "Correo"
+  },
+  "k_phoneCode": {
+    "message": "Lada del país"
+  },
+  "k_phone": {
+    "message": "Teléfono"
+  },
+  "k_birthDate": {
+    "message": "Fecha de nacimiento"
+  },
+  "k_sex": {
+    "message": "Sexo"
+  },
+  "k_nationality": {
+    "message": "Nacionalidad"
+  },
+  "k_curp": {
+    "message": "CURP"
+  },
+  "k_rfc": {
+    "message": "RFC"
+  },
+  "k_legalName": {
+    "message": "Razón social"
+  },
+  "k_taxRegime": {
+    "message": "Régimen fiscal (clave)"
+  },
+  "k_cfdiUse": {
+    "message": "Uso de CFDI (clave)"
+  },
+  "k_street": {
+    "message": "Calle"
+  },
+  "k_exterior": {
+    "message": "Número exterior"
+  },
+  "k_interior": {
+    "message": "Número interior"
+  },
+  "k_neighborhood": {
+    "message": "Colonia"
+  },
+  "k_postalCode": {
+    "message": "Código postal"
+  },
+  "k_city": {
+    "message": "Municipio o ciudad"
+  },
+  "k_state": {
+    "message": "Estado"
+  },
+  "k_country": {
+    "message": "País"
+  },
+  "k_fullName": {
+    "message": "Nombre completo"
+  },
+  "k_firstGivenName": {
+    "message": "Primer nombre"
+  },
+  "k_otherGivenNames": {
+    "message": "Segundo nombre"
+  },
+  "k_surnames": {
+    "message": "Apellidos"
+  },
+  "k_phoneFull": {
+    "message": "Teléfono"
+  },
+  "k_birthDay": {
+    "message": "Día de nacimiento"
+  },
+  "k_birthMonth": {
+    "message": "Mes de nacimiento"
+  },
+  "k_birthYear": {
+    "message": "Año de nacimiento"
+  },
+  "k_streetLine": {
+    "message": "Dirección"
+  }
+}

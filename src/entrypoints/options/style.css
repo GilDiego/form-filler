@@ -1,0 +1,13 @@
+main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+h1 { margin: 0 0 8px; font-size: 26px; }
+h2 { margin: 36px 0 4px; font-size: 18px; }
+.privacy { padding: 10px 14px; border-left: 4px solid var(--accent); background: light-dark(#f1f5f2, #1f2421); }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 16px 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; padding: 8px 0; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field input, .field select { width: 100%; }
+fieldset, details { margin: 16px 0; padding: 8px 16px; }
+details { border: 1px solid var(--line); border-radius: 8px; }
+summary { padding: 6px 0; cursor: pointer; }
+.save { position: sticky; bottom: 0; padding: 12px 0; background: var(--bg); }
+#delete { margin-left: auto; }

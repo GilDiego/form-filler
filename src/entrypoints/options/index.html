@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Form Filler</title>
+    <meta name="manifest.open_in_tab" content="true" />
+    <link rel="stylesheet" href="../../lib/theme.css" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <h1 data-t="optTitle"></h1>
+      <p data-t="optIntro"></p>
+      <p data-t="optHow"></p>
+      <p class="privacy" data-t="optPrivacy"></p>
+      <div class="bar">
+        <label><span data-t="profile"></span> <select id="profile"></select></label>
+        <button id="new" type="button" data-t="newProfile"></button>
+        <label><input id="default" type="radio" /> <span data-t="makeDefault"></span></label>
+      </div>
+      <form id="form" autocomplete="off">
+        <label class="field"><span data-t="profileName"></span><input id="name" required /></label>
+        <fieldset><legend data-t="person"></legend><div id="person" class="grid"></div></fieldset>
+        <fieldset><legend data-t="homeAddress"></legend><div id="home" class="grid"></div></fieldset>
+        <details>
+          <summary><strong data-t="mexico"></strong> · <span data-t="mexicoHint"></span></summary>
+          <div id="mexico" class="grid"></div>
+          <fieldset>
+            <legend data-t="fiscalAddress"></legend>
+            <button id="copy" type="button" data-t="copyHome"></button>
+            <div id="fiscal" class="grid"></div>
+          </fieldset>
+        </details>
+        <div class="bar save">
+          <button class="primary" data-t="save"></button>
+          <span id="status" role="status"></span>
+          <button id="delete" type="button" data-t="deleteProfile"></button>
+        </div>
+      </form>
+      <h2 data-t="transfer"></h2>
+      <p class="note" data-t="transferHint"></p>
+      <div class="bar">
+        <button id="export" type="button" data-t="export"></button>
+        <button id="export-all" type="button" data-t="exportAll"></button>
+        <button id="import" type="button" data-t="import"></button>
+        <input id="file" type="file" accept="application/json,.json" hidden />
+        <span id="transfer-status" role="status"></span>
+      </div>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
