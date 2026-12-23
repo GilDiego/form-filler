@@ -1,23 +1,26 @@
 import { commonCountries, countryList } from '../../lib/country';
 import { byId, kindLabel, t } from '../../lib/i18n';
 import {
-  STATE_NAMES,
   afterChange,
+  isCompleteCode,
   loadPlaces,
   neighborhoods,
   postalCodes,
   sameName,
+  stateName,
+  stateNames,
   stateOfCode,
+  writtenCode,
   type Places,
-} from '../../lib/mexico';
+} from '../../lib/places';
 import type { Address, AddressPart } from '../../lib/profile';
 import { ListInput, simple, type Choice, type Input } from './inputs';
 
 const same = (name: string): Choice => [name, name];
 
 /**
- * The fields of one address. In Mexico the lists narrow each other down; elsewhere they are plain
- * boxes. `address` is always up to date, even while the lists of a state are loading.
+ * The fields of one address. In Mexico, the United States and Canada the lists narrow each other
+ * down; elsewhere they are plain boxes. `address` is always up to date, even while the lists of a state are loading.
  */
 export class AddressForm {
   private address: Address = {};
@@ -103,12 +106,13 @@ export class AddressForm {
     if (part === 'street' || part === 'exterior' || part === 'interior' || part === 'references') return;
 
     if (part === 'postalCode') {
-      if (this.address.country !== 'MX' || !/^\d{5}$/.test(value)) return;
-      const state = stateOfCode(value);
-      const places = await loadPlaces(state);
+      const { country } = this.address;
+      if (!isCompleteCode(country, value)) return;
+      const state = await stateOfCode(country, value, this.address.state);
+      const places = await loadPlaces(country, state);
       // Something else was typed while the list was loading, or nobody knows this code.
-      if (this.address.postalCode !== value || postalCodes(places, undefined).indexOf(value) === -1) return;
-      this.address = afterChange({ ...this.address, state }, part, places);
+      if (this.address.postalCode !== value || this.address.country !== country || !state) return;
+      this.address = afterChange({ ...this.address, state, postalCode: writtenCode(country, value) }, part, places);
     } else if (picked) {
       // Choosing the country for the first time keeps what was typed before.
       if (part === 'country' && previous) delete this.address.state;
@@ -123,9 +127,9 @@ export class AddressForm {
 
   private async refresh(waiting?: AddressPart) {
     const shown = this.address;
-    const mexico = shown.country === 'MX';
-    if (mexico) shown.state = sameName(STATE_NAMES, shown.state) ?? shown.state;
-    const places = mexico ? await loadPlaces(shown.state) : {};
+    const { country } = shown;
+    shown.state = stateName(country, shown.state) ?? shown.state;
+    const places = await loadPlaces(country, shown.state);
     if (this.address !== shown) return;
     this.places = places;
     const cityNames = Object.keys(places);
@@ -136,11 +140,13 @@ export class AddressForm {
     const pickedOption = options.find(({ name, postalCode }) => name === known && (!shown.postalCode || postalCode === shown.postalCode));
     const oneCode = new Set(options.map(({ postalCode }) => postalCode)).size === 1;
 
-    this.codes.replaceChildren(...postalCodes(places, shown.city).map((code) => new Option(code, code)));
+    // Canada's lists only have the first half of each code, so there is nothing whole to suggest.
+    const codes = country === 'CA' ? [] : postalCodes(places, shown.city);
+    this.codes.replaceChildren(...codes.map((code) => new Option(code, code)));
     for (const [part, input] of this.inputs) {
       if (part === waiting) continue;
       const value = shown[part] ?? '';
-      if (part === 'state') this.state.show(mexico ? STATE_NAMES.map(same) : [], value);
+      if (part === 'state') this.state.show(stateNames(country).map(same), value);
       else if (part === 'city') this.city.show(cityNames.map(same), value);
       else if (part === 'neighborhood') {
         const choices = options.map(({ name, postalCode }): Choice => [`${postalCode}|${name}`, oneCode ? name : `${name} (${postalCode})`]);

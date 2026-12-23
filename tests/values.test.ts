@@ -127,3 +127,21 @@ test('Mexico and the United States are never mixed up', () => {
   expect(matchOption(options('Estados Unidos', 'Estados Unidos Mexicanos'), 'Mexicana', 'nationality')).toBe(1);
   expect(matchOption(options('Estados Unidos Mexicanos', 'Estados Unidos'), 'American', 'nationality')).toBe(1);
 });
+
+test('states of the United States and Canada match by name or abbreviation', () => {
+  expect(matchOption(options('CA', 'TX'), 'Texas', 'state')).toBe(1);
+  expect(matchOption(options('California', 'Texas'), 'Texas', 'state')).toBe(1);
+  expect(matchOption(options('Ontario', 'Québec'), 'Quebec', 'state')).toBe(1);
+  // "CO" is Colorado only when it is a state.
+  expect(matchOption(options('CO'), 'Colorado', 'city')).toBe(-1);
+});
+
+test('short boxes get the short form of a state or postal code', () => {
+  const write = (home: Profile['home'], more: Partial<FieldReport>) => planFill([report(more)], { ...ana, home }, null).ready[0]?.value;
+  expect(write({ state: 'Texas' }, { kind: 'state', maxLength: 2 })).toEqual({ id: 0, text: 'TX' });
+  expect(write({ state: 'Texas' }, { kind: 'state' })).toEqual({ id: 0, text: 'Texas' });
+  expect(write({ state: 'Yucatán' }, { kind: 'state', maxLength: 2 })).toBeUndefined();
+  expect(write({ postalCode: '90210-1234' }, { maxLength: 5 })).toEqual({ id: 0, text: '90210' });
+  expect(write({ postalCode: 'K1A 0B6' }, { maxLength: 6 })).toEqual({ id: 0, text: 'K1A0B6' });
+  expect(write({ postalCode: 'K1A 0B6' }, { maxLength: 5 })).toBeUndefined();
+});

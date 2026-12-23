@@ -1,4 +1,4 @@
 docs/adr/** linguist-generated=true
 package-lock.json linguist-generated=true
 * text=auto eol=lf
-src/data/mexico/*.json linguist-generated=true
+src/data/*/*.json linguist-generated=true

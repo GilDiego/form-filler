@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { commonCountries, countryId, matchCountry } from '../src/lib/country';
-import { STATE_NAMES, afterChange, loadPlaces, neighborhoods, postalCodes, stateOfCode, type Places } from '../src/lib/mexico';
+import { afterChange, loadPlaces, neighborhoods, postalCodes, stateName, stateNames, stateOfCode, writtenCode, type Places } from '../src/lib/places';
 
 const places: Places = {
   Norte: { '10000': ['Centro', 'Luz'], '10001': ['Única'], '10002': ['Compartida'] },
@@ -8,12 +8,41 @@ const places: Places = {
 };
 
 test('every state has places', async () => {
-  expect(STATE_NAMES).toHaveLength(32);
-  const all = await Promise.all(STATE_NAMES.map(loadPlaces));
-  expect(all.every((state) => Object.keys(state).length > 0)).toBe(true);
-  expect(stateOfCode('97000')).toBe('Yucatán');
-  expect(postalCodes(await loadPlaces('Yucatán'), 'Mérida')).toContain('97000');
-  expect(await loadPlaces('Nowhere')).toEqual({});
+  for (const [country, total] of [['MX', 32], ['US', 51], ['CA', 13]] as const) {
+    const names = stateNames(country);
+    expect(names).toHaveLength(total);
+    const all = await Promise.all(names.map((name) => loadPlaces(country, name)));
+    expect(all.every((state) => Object.keys(state).length > 0)).toBe(true);
+  }
+  expect(postalCodes(await loadPlaces('MX', 'Yucatán'), 'Mérida')).toContain('97000');
+  expect(postalCodes(await loadPlaces('US', 'California'), 'Beverly Hills')).toContain('90210');
+  expect(await loadPlaces('MX', 'Nowhere')).toEqual({});
+  expect(await loadPlaces('FR', 'California')).toEqual({});
+  expect(stateNames('FR')).toEqual([]);
+});
+
+test('a postal code gives its state, also with its long form', async () => {
+  expect(await stateOfCode('MX', '97000')).toBe('Yucatán');
+  expect(await stateOfCode('US', '90210-1234')).toBe('California');
+  // Same first three digits, different states.
+  expect(await stateOfCode('US', '06390')).toBe('New York');
+  expect(await stateOfCode('US', '06320')).toBe('Connecticut');
+  expect(await stateOfCode('CA', 'm5v 3l9')).toBe('Ontario');
+  expect(await stateOfCode('CA', 'X0A 0H0')).toBe('Nunavut');
+  // Ottawa and Gatineau share it.
+  expect(await stateOfCode('CA', 'K1A 0B1')).toBe('Ontario');
+  expect(await stateOfCode('CA', 'K1A 0B1', 'Quebec')).toBe('Quebec');
+  expect(await stateOfCode('US', '00000')).toBeUndefined();
+});
+
+test('codes and states are written as each country does', async () => {
+  expect(writtenCode('CA', 'k1a0b6')).toBe('K1A 0B6');
+  expect(writtenCode('US', '90210')).toBe('90210');
+  expect(stateName('US', 'tx')).toBe('Texas');
+  expect(stateName('CA', 'Québec')).toBe('Quebec');
+  expect(stateName('MX', '31')).toBeUndefined();
+  const address = { country: 'US', state: 'California', postalCode: '90210-1234', neighborhood: 'Mine' };
+  expect(afterChange(address, 'postalCode', await loadPlaces('US', 'California'))).toEqual({ ...address, city: 'Beverly Hills' });
 });
 
 test('the postal code fills what has one answer and narrows the rest', () => {
@@ -43,7 +72,7 @@ test('countries are read and matched without mixing similar names', () => {
 });
 
 test('the country of the browser goes first, never twice', () => {
-  expect(commonCountries(['en-US', 'es-MX'])).toEqual(['US', 'MX', 'AR', 'CL', 'CO']);
+  expect(commonCountries(['en-US', 'es-MX'])).toEqual(['US', 'MX', 'CA', 'AR', 'CL', 'CO']);
   expect(commonCountries(['es', 'es-PE'])[0]).toBe('PE');
-  expect(commonCountries(['es'])).toEqual(['MX', 'US', 'AR', 'CL', 'CO']);
+  expect(commonCountries(['es'])).toEqual(['MX', 'US', 'CA', 'AR', 'CL', 'CO']);
 });

@@ -4,7 +4,7 @@ Date: 2026-12-22
 
 ## Status
 
-Accepted
+Accepted. Extended to the United States and Canada by [0008](0008-address-lists-for-us-and-canada.md)
 
 ## Context
 

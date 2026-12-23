@@ -12,7 +12,7 @@ export function countryList(language: string): Array<{ id: string; name: string 
     .sort((a, b) => a.name.localeCompare(b.name, language));
 }
 
-const COMMON = ['MX', 'US', 'AR', 'CL', 'CO'];
+const COMMON = ['MX', 'US', 'CA', 'AR', 'CL', 'CO'];
 
 /** Countries to show first: the one of the browser, then the usual ones. */
 export function commonCountries(languages: readonly string[]): string[] {

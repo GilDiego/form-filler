@@ -1,0 +1,100 @@
+[
+ {
+  "id": "AB",
+  "name": "Alberta",
+  "prefixes": [
+   "T"
+  ]
+ },
+ {
+  "id": "BC",
+  "name": "British Columbia",
+  "prefixes": [
+   "V"
+  ]
+ },
+ {
+  "id": "MB",
+  "name": "Manitoba",
+  "prefixes": [
+   "R"
+  ]
+ },
+ {
+  "id": "NB",
+  "name": "New Brunswick",
+  "prefixes": [
+   "E"
+  ]
+ },
+ {
+  "id": "NL",
+  "name": "Newfoundland and Labrador",
+  "prefixes": [
+   "A"
+  ]
+ },
+ {
+  "id": "NT",
+  "name": "Northwest Territories",
+  "prefixes": [
+   "X"
+  ]
+ },
+ {
+  "id": "NS",
+  "name": "Nova Scotia",
+  "prefixes": [
+   "B"
+  ]
+ },
+ {
+  "id": "NU",
+  "name": "Nunavut",
+  "prefixes": [
+   "X"
+  ]
+ },
+ {
+  "id": "ON",
+  "name": "Ontario",
+  "prefixes": [
+   "K",
+   "L",
+   "M",
+   "N",
+   "P"
+  ]
+ },
+ {
+  "id": "PE",
+  "name": "Prince Edward Island",
+  "prefixes": [
+   "C"
+  ]
+ },
+ {
+  "id": "QC",
+  "name": "Quebec",
+  "prefixes": [
+   "G",
+   "H",
+   "J",
+   "K"
+  ]
+ },
+ {
+  "id": "SK",
+  "name": "Saskatchewan",
+  "prefixes": [
+   "S"
+  ]
+ },
+ {
+  "id": "YT",
+  "name": "Yukon",
+  "prefixes": [
+   "Y"
+  ]
+ }
+]

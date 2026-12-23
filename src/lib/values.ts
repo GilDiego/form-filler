@@ -2,6 +2,7 @@ import { formatBirthDate, type DateOrder } from './birth-date';
 import { buildStreetLine } from './street-line';
 import { isAddressKind, type Kind } from './classify';
 import { callingCode } from './phone';
+import { stateAbbreviation } from './places';
 import type { Profile } from './profile';
 import { normalize } from './text';
 
@@ -107,6 +108,8 @@ export function matchOption(options: Option[], wanted: string, kind: Kind): numb
   const accepted = new Set([target, ...(groups.find((group) => group.includes(target)) ?? [])]);
   // The State of Mexico is often listed as just "México".
   if (kind === 'state' && target === 'estado de mexico') accepted.add('mexico');
+  const abbreviation = kind === 'state' ? stateAbbreviation(wanted) : undefined;
+  if (abbreviation) accepted.add(normalize(abbreviation));
   if (kind === 'birthMonth') for (const name of MONTHS[Number(target) - 1] ?? []) accepted.add(name);
 
   const sameNumber = (text: string) => /^\d+$/.test(text) && /^\d+$/.test(target) && Number(text) === Number(target);
