@@ -171,8 +171,13 @@ try {
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   await page.screenshot({ path: path.join(shots, 'marked-dark.png') });
   await page.evaluate(() => scrollTo(0, 0));
+  const box = (id) => popup.$eval(id, (element) => { const { top, bottom, left, right } = element.getBoundingClientRect(); return { top, bottom, left, right }; });
+  const clicked = await box('#fill');
   await popup.click('#fill');
   await until(popup, 'count', '^(Filled|Se llenaron)');
+  // Wherever Fill was clicked, a second click must not undo.
+  assert.ok((await box('#undo')).bottom <= clicked.top);
+  assert.equal(await popup.evaluate(() => document.activeElement?.id), '');
   const after = await values();
   assert.deepEqual(after, {
     ...before,
