@@ -22,3 +22,4 @@ Every ADR here is written as public documentation: the project's reasons, withou
 | [0009](0009-reports-instead-of-telemetry.md) | Failures are reported by hand, not by telemetry | Accepted |
 | [0010](0010-lists-drawn-by-the-page.md) | Lists drawn by the page are clicked, and a default country can change | Accepted |
 | [0011](0011-undo-next-to-the-title.md) | Undo sits next to the title, not where Fill was | Accepted |
+| [0012](0012-eslint-with-typescript-6.md) | ESLint with type information, on TypeScript 6 next to 7 | Accepted |
