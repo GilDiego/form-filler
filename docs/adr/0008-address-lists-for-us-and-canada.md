@@ -8,7 +8,7 @@ Accepted. Extends [0005](0005-linked-address-lists.md)
 
 ## Context
 
-ADR 0005 gave linked lists to Mexico only, because lists for every country are far too much data. Diego wants them for the United States and Canada too, and for no other country.
+ADR 0005 gave linked lists to Mexico only, because lists for every country are far too much data. The United States and Canada are worth their size too; no other country is for now.
 
 Measured on 2026-12-22 with GeoNames: the United States takes 0.7 MB. Canada has 900,676 lines of full postal codes in a 52 MB file. Cut to the first half of each code (`K1A`) they take 0.2 MB, but 332,390 codes are in areas that several cities share, where the first half does not give the city.
 
@@ -30,5 +30,3 @@ Measured on 2026-12-22 with GeoNames: the United States takes 0.7 MB. Canada has
 ## Consequences
 
 The built extension grows from about 3 MB to about 5 MB (1.6 MB zipped). Each US code has only its main city, and military codes (APO, FPO) have no state in the data; «Other» covers both.
-
-Source: Claude Code thread, 2026-12-22.

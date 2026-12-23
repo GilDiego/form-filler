@@ -8,7 +8,7 @@ Accepted
 
 ## Context
 
-The profiles hold identity data. Diego does not want to receive anyone's data. He wants two profiles at hand, each the default in a different Chrome profile.
+The profiles hold identity data. The project should never receive anyone's data. One person can need several profiles, such as personal and work, each the default in a different Chrome profile.
 
 ## Decision
 
@@ -26,5 +26,3 @@ The profiles hold identity data. Diego does not want to receive anyone's data. H
 ## Consequences
 
 Data is not encrypted on disk, and the data form says so. Frames from another site are counted, not filled. Editing a profile in one Chrome does not change the other.
-
-Source: Claude Code thread, 2026-12-22.

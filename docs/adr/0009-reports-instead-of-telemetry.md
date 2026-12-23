@@ -8,7 +8,7 @@ Accepted
 
 ## Context
 
-Once published, the extension needs a way to learn which fields and countries fail. Diego asked whether it should have telemetry. ADR 0003 promises that no data leaves the browser, and the extension has no network access.
+Once published, the extension needs a way to learn which fields and countries fail. Telemetry is the usual answer, but ADR 0003 promises that no data leaves the browser, and the extension has no network access.
 
 Chrome Web Store asks for a notice and an explicit consent inside the extension before collecting data, and limits the collection of browsing activity, which includes the site where a form failed ([policy FAQ](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq/), [limited use](https://developer.chrome.com/docs/webstore/program-policies/limited-use/)).
 
@@ -28,5 +28,3 @@ Chrome Web Store asks for a notice and an explicit consent inside the extension 
 ## Consequences
 
 Only failures that someone bothers to report are known.
-
-Source: Claude Code thread, 2026-12-22.

@@ -8,7 +8,7 @@ Accepted
 
 ## Context
 
-form-filler is a new personal repo; its decisions need to survive between threads.
+form-filler is a new project; its decisions and their reasons need to outlast the moment they were made.
 
 ## Decision
 

@@ -27,5 +27,3 @@ The sign-up of AWS draws its lists of country, phone code and state with buttons
 ## Consequences
 
 The popup promises these fields without knowing the options; one without a match is reported afterwards as not filled. Undo cannot empty a list that started empty, unless the page empties it along with the country. Lists without ARIA are still not seen.
-
-Source: Claude Code thread, 2026-12-22.

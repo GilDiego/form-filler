@@ -8,7 +8,7 @@ Accepted
 
 ## Context
 
-Diego asked for a country-code dropdown, phones spaced as people write them, and dropdowns for the tax regime and CFDI use that still accept another code.
+The data form needs a country-code dropdown, phones spaced as people write them, and dropdowns for the tax regime and CFDI use that still accept another code.
 
 ## Decision
 
@@ -25,5 +25,3 @@ Diego asked for a country-code dropdown, phones spaced as people write them, and
 ## Consequences
 
 The SAT lists must be updated by hand when SAT changes them; «Other» covers the gap.
-
-Source: Claude Code thread, 2026-12-22.

@@ -22,5 +22,3 @@ The texts are drawn in a layer over the fields, inside a closed shadow root crea
 ## Consequences
 
 The values of the fields to fill reach the extension's script in the page when the popup opens, no longer on **Fill**. Text position is copied from each field, so it can be slightly off in unusual designs.
-
-Source: Claude Code thread, 2026-12-22.
