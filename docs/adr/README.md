@@ -17,3 +17,4 @@ A decision that changes is never edited away: write a new ADR and mark the old o
 | [0006](0006-do-not-save-from-pages.md) | The extension does not save what a page already has | Accepted |
 | [0007](0007-preview-in-a-closed-layer.md) | Previews are drawn over the page, not written in it | Accepted |
 | [0008](0008-address-lists-for-us-and-canada.md) | Linked address lists for the United States and Canada | Accepted |
+| [0009](0009-reports-instead-of-telemetry.md) | Failures are reported by hand, not by telemetry | Accepted |
