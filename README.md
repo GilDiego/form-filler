@@ -4,7 +4,7 @@ Chrome extension that marks, counts and fills the visible personal-data fields o
 
 1. Click the icon: fields to fill turn green and show what will go in them, the rest turn yellow and shaded, and the popup says `Will fill 8 of 10 fields`, which ones, what is left alone and how many fields are hidden.
 2. Click **Fill**. Hidden fields, fields with text, cards and passwords are left alone. Nothing is ever submitted.
-3. Close the popup and the marks go away.
+3. The button turns into a check and the marks go away. **Undo** empties those fields again, until you close the popup.
 
 It can hold several profiles; each Chrome profile keeps its own default.
 
