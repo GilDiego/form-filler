@@ -4,11 +4,11 @@ Date: 2026-12-22
 
 ## Status
 
-Accepted
+Accepted. Extended to the United States and Canada by [0008](0008-address-lists-for-us-and-canada.md)
 
 ## Context
 
-Diego wants the country as a list and each address part to narrow the others, always with an «Other» to type by hand. He also asked to let Chrome's own autofill fill the data form.
+The country should be a list and each address part should narrow the others, always with an «Other» to type by hand. Letting Chrome's own autofill fill the data form was considered too.
 
 ## Decision
 
@@ -25,5 +25,3 @@ Diego wants the country as a list and each address part to narrow the others, al
 ## Consequences
 
 The built extension weighs about 3 MB. New neighborhoods need a rebuild; «Other» covers the gap.
-
-Source: Claude Code thread, 2026-12-22.

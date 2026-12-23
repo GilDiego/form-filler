@@ -7,6 +7,8 @@ One file per decision, numbered in order; numbers are never reused. Format: Mich
 A decision that changes is never edited away: write a new ADR and mark the old one
 `Superseded by NNNN`.
 
+Every ADR here is written as public documentation: the project's reasons, without quotes or conversations.
+
 | ADR | Decision | Status |
 |---|---|---|
 | [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
@@ -16,3 +18,7 @@ A decision that changes is never edited away: write a new ADR and mark the old o
 | [0005](0005-linked-address-lists.md) | Linked address lists for Mexico, from GeoNames | Accepted |
 | [0006](0006-do-not-save-from-pages.md) | The extension does not save what a page already has | Accepted |
 | [0007](0007-preview-in-a-closed-layer.md) | Previews are drawn over the page, not written in it | Accepted |
+| [0008](0008-address-lists-for-us-and-canada.md) | Linked address lists for the United States and Canada | Accepted |
+| [0009](0009-reports-instead-of-telemetry.md) | Failures are reported by hand, not by telemetry | Accepted |
+| [0010](0010-lists-drawn-by-the-page.md) | Lists drawn by the page are clicked, and a default country can change | Accepted |
+| [0011](0011-undo-next-to-the-title.md) | Undo sits next to the title, not where Fill was | Accepted |

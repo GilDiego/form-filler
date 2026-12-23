@@ -12,7 +12,7 @@ Chrome's own autofill does not work inside the extension's page (ADR 0005), so p
 
 ## Decision
 
-The user chose not to add it for now: «No, yo creo que por el momento está bien».
+Not added for now: typing the data once is enough.
 
 ## Alternatives considered
 
@@ -20,6 +20,4 @@ The user chose not to add it for now: «No, yo creo que por el momento está bie
 
 ## Consequences
 
-The page never sends typed values to the extension; only whether a field is empty. Offer the button again only if the user asks.
-
-Source: Claude Code thread, 2026-12-22.
+The page never sends typed values to the extension; only whether a field is empty. The button can be reconsidered if people ask for it.

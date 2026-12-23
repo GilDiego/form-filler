@@ -7,4 +7,4 @@ Chrome extension (WXT, TypeScript, no UI framework): a click on the icon marks, 
 - Never add host permissions, network access, card or password support without a new ADR.
 - Interface texts go in `public/_locales/en` and `es`, always both.
 - Only made-up data in tests. Exported profiles are personal data: never commit one.
-- Decisions are ADRs in `docs/adr/` (Nygard format).
+- Decisions are ADRs in `docs/adr/` (Nygard format), written as public documentation: they give the project's reasons, without people, quotes or conversations.

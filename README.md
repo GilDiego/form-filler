@@ -35,4 +35,4 @@ Needs Node.js.
 
 ## Credits
 
-Postal codes and neighborhoods of Mexico: [GeoNames](https://www.geonames.org/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), grouped by state and with some state names shortened.
+Postal codes of Mexico, the United States and Canada, and neighborhoods of Mexico: [GeoNames](https://www.geonames.org/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), grouped by state, with some state names changed and Canada's codes shortened.

@@ -112,7 +112,21 @@ try {
   await options.evaluate((p) => chrome.storage.local.set({ store: { profiles: [p, { ...p, id: 'b', name: 'Work', data: {} }], defaultId: 'test' } }), profile);
   await pick('País', 'Estados Unidos');
   await shows('Municipio o ciudad', '');
+  assert.equal(await listed('Estado'), 51);
+  await options.type(home('Código postal'), '90210');
+  await shows('Municipio o ciudad', 'Beverly Hills');
+  await shows('Estado', 'California');
+  assert.equal(await listed('Colonia'), 0);
+  await pick('País', 'Canadá');
+  await shows('Código postal', '');
+  await options.type(home('Código postal'), 'm5v3l9');
+  await shows('Municipio o ciudad', 'Toronto');
+  await shows('Estado', 'Ontario');
+  await shows('Código postal', 'M5V 3L9');
+  await pick('País', 'Argentina');
+  await shows('Municipio o ciudad', '');
   assert.equal(await listed('Estado'), 0);
+  console.log('ok  the United States and Canada have lists too, and other countries have boxes');
   console.log('ok  data form opens on install and saves');
 
   const page = await browser.newPage();

@@ -1,6 +1,7 @@
 import type { Kind } from './classify';
 import { countryName, matchCountry, type PageLanguage } from './country';
 import type { FieldReport, FillValue } from './messages';
+import { stateAbbreviation } from './places';
 import type { Profile } from './profile';
 import { matchOption, valueFor, writtenDate } from './values';
 
@@ -86,6 +87,11 @@ function fieldValue(field: FieldReport, kind: Kind, text: string, profile: Profi
   let written = text;
   if (kind === 'birthDate' && field.inputType !== 'date') written = writtenDate(text, field.hint);
   if (kind === 'country') written = countryName(text, language);
+  if (field.maxLength > 0 && written.length > field.maxLength) {
+    // Short boxes want "TX" for Texas, and "90210" or "K1A0B6" for a postal code.
+    if (kind === 'state') written = stateAbbreviation(text) ?? written;
+    if (kind === 'postalCode') written = text.replace(/^(\d{5})-\d{4}$/, '$1').replace(' ', '');
+  }
   // A cut value would be a wrong one.
   if (!written || (field.maxLength > 0 && written.length > field.maxLength)) return null;
   return { id, text: written };
