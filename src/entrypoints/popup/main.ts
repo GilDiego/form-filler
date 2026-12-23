@@ -2,6 +2,7 @@ import { byId, kindLabel, t, translatePage } from '../../lib/i18n';
 import type { FieldReport, FillReport, PageRequest, ScanReport } from '../../lib/messages';
 import { planFill, type Plan } from '../../lib/plan';
 import { defaultProfile, type Profile } from '../../lib/profile';
+import { buildReport } from '../../lib/report';
 import { loadStore } from '../../lib/store';
 
 /** The page and each frame of the same site answer on their own. */
@@ -22,11 +23,14 @@ const select = byId('profile', HTMLSelectElement);
 const action = byId('action', HTMLDivElement);
 const fillButton = byId('fill', HTMLButtonElement);
 const undoButton = byId('undo', HTMLButtonElement);
+const reportButton = byId('report', HTMLButtonElement);
 const skipped = byId('skipped', HTMLParagraphElement);
 
 let tabId = -1;
+let site = '';
 let frames: Frame[] = [];
 let plans: Array<{ frameId: number; plan: Plan }> = [];
+let ready = new Set<FieldReport>();
 let profile: Profile | undefined;
 let unclearAs: 'home' | 'fiscal' | null = null;
 /** Something was filled since the popup opened, so it can be undone. */
@@ -71,7 +75,6 @@ async function show() {
     frameId,
     plan: profile ? planFill(report.fields, profile, unclearAs, report.language) : { ready: [], unclear: 0 },
   }));
-  const ready = plans.flatMap(({ plan }) => plan.ready);
   const filled = frames.flatMap(({ report }) => report.fields.filter(({ status }) => status === 'filled'));
   const willFill: FieldReport[] = [];
   const left: FieldReport[] = [];
@@ -82,9 +85,10 @@ async function show() {
       else if (field.status !== 'filled') left.push(field);
     }
   });
-  const done = ready.length === 0 && filled.length > 0;
+  ready = new Set(willFill);
+  const done = ready.size === 0 && filled.length > 0;
 
-  count.textContent = total === 0 ? t('noFields') : done ? t('filled', filled.length, total) : t('willFill', ready.length, total);
+  count.textContent = total === 0 ? t('noFields') : done ? t('filled', filled.length, total) : t('willFill', ready.size, total);
   hidden.textContent = t('hidden', hiddenTotal);
   hiddenRow.hidden = hiddenTotal === 0;
   detail.textContent = profile ? '' : t('noProfile');
@@ -94,7 +98,9 @@ async function show() {
   address.hidden = sum(plans.map(({ plan }) => plan.unclear)) === 0;
   framesNote.hidden = blocked === 0;
   framesNote.textContent = t('blockedFrames', blocked);
-  fillButton.disabled = ready.length === 0 || (!address.hidden && unclearAs === null);
+  reportButton.hidden = total === 0;
+  reportButton.textContent = t('copyReport');
+  fillButton.disabled = ready.size === 0 || (!address.hidden && unclearAs === null);
 
   // Fill becomes a check, with Undo next to it, once there is nothing else to fill.
   const finished = done && canUndo;
@@ -132,6 +138,22 @@ async function undo() {
   fillButton.focus();
 }
 
+async function copyReport() {
+  const report = buildReport(
+    {
+      site,
+      version: browser.runtime.getManifest().version,
+      fields: frames.flatMap(({ report }) => report.fields),
+      hidden: sum(frames.map(({ report }) => report.hidden)),
+      blockedFrames: sum(frames.map(({ report }) => report.blockedFrames)),
+      ready,
+    },
+    profile,
+  );
+  await navigator.clipboard.writeText(report);
+  reportButton.textContent = t('copied');
+}
+
 async function start() {
   translatePage();
   byId('edit', HTMLButtonElement).addEventListener('click', () => {
@@ -146,6 +168,7 @@ async function start() {
 
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
   tabId = tab?.id ?? -1;
+  site = tab?.url ? new URL(tab.url).host : '';
   try {
     await scan();
   } catch {
@@ -165,6 +188,7 @@ async function start() {
     void show();
   });
   fillButton.addEventListener('click', () => void fill());
+  reportButton.addEventListener('click', () => void copyReport());
   undoButton.addEventListener('click', () => void undo());
 }
 

@@ -245,6 +245,8 @@ function scan(): ScanReport {
     fields: fields.map((field, id) => ({
       id,
       label: (texts.get(field)!.visible[0] ?? '').replace(/[\s*:]+$/, '').slice(0, 40),
+      internal: [...new Set(texts.get(field)!.internal)],
+      autocomplete: texts.get(field)!.autocomplete,
       ...reports.get(field)!,
       hint: [field.control.getAttribute('placeholder') ?? '', ...labelTexts(field.control), scriptedDateFormat(field.control)].join(' '),
       options: optionsOf(field),

@@ -195,6 +195,15 @@ try {
   await popup.waitForFunction(() => document.getAnimations().length === 0, { timeout: 5000 });
   assert.equal(await width(), 40);
   await popup.screenshot({ path: path.join(shots, 'popup-done.png') });
+  await popup.evaluate(() => (navigator.clipboard.writeText = async (text) => void (window.copied = text)));
+  await popup.click('#report');
+  await until(popup, 'report', '^(Copied|Copiado)');
+  const copied = await popup.evaluate(() => window.copied);
+  assert.match(copied, /^Form Filler [\d.]+ · 127\.0\.0\.1:\d+\n/);
+  assert.match(copied, /"Nombre" · "firstname" · "n" · text → filled as givenName/);
+  assert.match(copied, /"Número de tarjeta" · "card" · text → not recognized/);
+  for (const value of ['Ana', 'López', '9990000000', profile.data.curp, 'Portón', 'ya@escrito']) assert.ok(!copied.includes(value), value);
+  console.log('ok  the report names the fields and has no data');
   await popup.click('#undo');
   await until(popup, 'count', '^(Will fill|Se llenarán)');
   assert.deepEqual(await values(), before);

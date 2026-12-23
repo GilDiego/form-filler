@@ -43,6 +43,7 @@ p { margin: 0 0 8px; }
   visibility: hidden;
 }
 #why:hover + #why-text, #why:focus-visible + #why-text { visibility: visible; }
+#links { display: flex; justify-content: space-between; gap: 12px; }
 #action { display: flex; height: 40px; margin-bottom: 12px; }
 #fill {
   position: relative;

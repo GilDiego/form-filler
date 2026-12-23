@@ -20,6 +20,15 @@
   "hidden": {
     "message": "Campos ocultos, sin tocar: $1"
   },
+  "copyReport": {
+    "message": "Copiar reporte"
+  },
+  "copyReportHint": {
+    "message": "Nombres de los campos y qué pasó con cada uno. Nunca tus datos."
+  },
+  "copied": {
+    "message": "Copiado"
+  },
   "willFill": {
     "message": "Se llenarán $1 de $2 campos"
   },

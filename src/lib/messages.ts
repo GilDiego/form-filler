@@ -6,6 +6,9 @@ export interface FieldReport {
   id: number;
   /** How the page calls it, to name the fields that are left alone. */
   label: string;
+  /** Its name and id in the code of the page, only for the report. */
+  internal: string[];
+  autocomplete: string;
   kind: Kind | null;
   scope: Scope;
   hint: string;

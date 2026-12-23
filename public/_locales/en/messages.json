@@ -20,6 +20,15 @@
   "hidden": {
     "message": "Hidden fields, left alone: $1"
   },
+  "copyReport": {
+    "message": "Copy report"
+  },
+  "copyReportHint": {
+    "message": "Names of the fields and what happened with each one. Never your data."
+  },
+  "copied": {
+    "message": "Copied"
+  },
   "willFill": {
     "message": "Will fill $1 of $2 fields"
   },
