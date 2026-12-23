@@ -221,6 +221,34 @@ try {
   assert.equal(await page.evaluate(() => document.querySelector('#n').hasAttribute('style')), false);
   assert.deepEqual(await hosts(), []);
   console.log('ok  closing it removes every mark');
+
+  // A sign-up like the one of AWS: lists drawn by the page, with another country already chosen.
+  await page.goto(url.replace('form.html', 'lists.html'), { waitUntil: 'networkidle0' });
+  await options.evaluate((p) => chrome.storage.local.set({ store: { profiles: [p], defaultId: 'test' } }), {
+    ...profile, data: { ...profile.data, phoneCountry: 'MX' }, home: { ...profile.home, interior: '4' },
+  });
+  const lists = () =>
+    page.evaluate(() => Object.fromEntries([...document.querySelectorAll('input, [aria-haspopup]')].map((e) => [e.id, e.value || e.textContent.trim()])));
+  const start = await lists();
+  await page.triggerExtensionAction(extension);
+  const popup2 = await (await popupTarget()).asPage();
+  await until(popup2, 'count', '\\d');
+  assert.match(await popup2.$eval('#count', (e) => e.textContent), / 8 .* 9 /);
+  assert.deepEqual(await lists(), start);
+  await page.screenshot({ path: path.join(shots, 'lists-marked.png') });
+  await popup2.click('#fill');
+  await until(popup2, 'count', '^(Filled|Se llenaron)');
+  assert.deepEqual(await lists(), {
+    ...start, code: '+52', phone: '9990000000', country: 'México', line1: 'Calle 1 10', line2: 'Int. 4, Centro', city: 'Mérida', state: 'Yucatán', zip: '97000',
+  });
+  assert.equal(await page.$$eval('[role=listbox]', (all) => all.length), 0);
+  await page.screenshot({ path: path.join(shots, 'lists-filled.png') });
+  console.log('ok  picks from lists drawn by the page, changes the default country first and leaves the site menu alone');
+  await popup2.click('#undo');
+  await until(popup2, 'count', '^(Will fill|Se llenarán)');
+  assert.deepEqual(await lists(), start);
+  await popup2.close();
+  console.log('ok  Undo brings back the default country and phone code');
 } finally {
   await browser.close();
   server.close();

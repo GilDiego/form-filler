@@ -24,7 +24,8 @@ export function planFill(
 ): Plan {
   const plan: Plan = { ready: [], unclear: 0 };
   for (const field of fields) {
-    if (field.kind === null || field.status !== 'empty') continue;
+    if (field.kind === null || (field.status !== 'empty' && field.status !== 'preset')) continue;
+    if (field.status === 'preset' && !canReplace(field, field.kind, fields, profile, unclearAs)) continue;
     let scope = field.scope;
     if (scope === 'unclear') {
       plan.unclear += 1;
@@ -32,22 +33,54 @@ export function planFill(
       scope = unclearAs;
     }
     const value = fieldValue(field, field.kind, valueFor(field.kind, profile, scope), profile, language);
-    if (value) plan.ready.push({ kind: field.kind, value });
+    if (value) plan.ready.push({ kind: field.kind, value: field.status === 'preset' ? { ...value, replace: true } : value });
   }
   return plan;
+}
+
+const TYPED_ADDRESS: ReadonlySet<Kind> = new Set<Kind>(['street', 'streetLine', 'addressLine1', 'postalCode', 'city']);
+
+/**
+ * Pages often start with their own country chosen. It is changed only along with the data it
+ * belongs to: never over an address or a phone that someone typed, nor in a menu of the site.
+ */
+function canReplace(field: FieldReport, kind: Kind, fields: FieldReport[], profile: Profile, unclearAs: 'home' | 'fiscal' | null): boolean {
+  const scopeOf = ({ scope }: FieldReport) => (scope === 'unclear' ? unclearAs : scope);
+  const scope = scopeOf(field);
+  if (scope === null) return false;
+  const together = fields.filter(
+    (other) => other.kind !== null && other.form === field.form && (kind === 'phoneCode' ? other.kind === 'phone' : TYPED_ADDRESS.has(other.kind) && scopeOf(other) === scope),
+  );
+  if (together.some(({ status }) => status === 'busy')) return false;
+  if (!together.some((other) => valueFor(other.kind!, profile, scope))) return false;
+  const wanted = valueFor(kind, profile, scope);
+  return wanted !== '' && field.current !== null && pickOption([field.current], kind, wanted, profile) === -1;
+}
+
+/** Index of the option for a value of the profile, or -1. */
+export function pickOption(options: Array<{ text: string; value: string }>, kind: Kind, text: string, profile: Profile): number {
+  // The country goes first, because "+1" alone could be the United States or Canada.
+  let option = -1;
+  if (kind === 'phoneCode') option = matchCountry(options, profile.data.phoneCountry ?? '', text);
+  if (kind === 'country') option = matchCountry(options, text);
+  return option === -1 ? matchOption(options, kind === 'country' ? countryName(text, 'es') : text, kind) : option;
+}
+
+/** What a list drawn by the page is expected to show, before knowing its options. */
+function listText(kind: Kind, text: string, language: PageLanguage): string {
+  if (kind === 'country') return countryName(text, language);
+  if (kind === 'gender') return { es: { male: 'Hombre', female: 'Mujer' }, en: { male: 'Male', female: 'Female' } }[language][text as 'male' | 'female'];
+  return text;
 }
 
 function fieldValue(field: FieldReport, kind: Kind, text: string, profile: Profile, language: PageLanguage): FillValue | null {
   if (!text) return null;
   const { id } = field;
   if (field.options) {
-    // The country goes first, because "+1" alone could be the United States or Canada.
-    let option = -1;
-    if (kind === 'phoneCode') option = matchCountry(field.options, profile.data.phoneCountry ?? '', text);
-    if (kind === 'country') option = matchCountry(field.options, text);
-    if (option === -1) option = matchOption(field.options, kind === 'country' ? countryName(text, 'es') : text, kind);
+    const option = pickOption(field.options, kind, text, profile);
     return option === -1 ? null : { id, option };
   }
+  if (field.list) return { id, list: listText(kind, text, language) };
   // Without a list there is no way to know the word, or the language, the page expects.
   if (kind === 'gender') return null;
   let written = text;

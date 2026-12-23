@@ -1,9 +1,10 @@
 import { byId, kindLabel, t, translatePage } from '../../lib/i18n';
-import type { FieldReport, FillReport, PageRequest, ScanReport } from '../../lib/messages';
-import { planFill, type Plan } from '../../lib/plan';
+import type { FieldReport, FillReport, ListReport, PageRequest, ScanReport } from '../../lib/messages';
+import { pickOption, planFill, type Plan, type PlannedField } from '../../lib/plan';
 import { defaultProfile, type Profile } from '../../lib/profile';
 import { buildReport } from '../../lib/report';
 import { loadStore } from '../../lib/store';
+import { valueFor } from '../../lib/values';
 
 /** The page and each frame of the same site answer on their own. */
 interface Frame {
@@ -60,6 +61,9 @@ function listNames(names: string[]) {
   document.body.dataset.columns = String(names.length > 12 ? 3 : names.length > 4 ? 2 : 1);
 }
 
+const planFor = (report: ScanReport): Plan =>
+  profile ? planFill(report.fields, profile, unclearAs, report.language) : { ready: [], unclear: 0 };
+
 async function scan() {
   const injected = await browser.scripting.executeScript({ target: { tabId, allFrames: true }, files: ['/page.js'] });
   frames = await Promise.all(
@@ -71,10 +75,7 @@ async function show() {
   const total = visibleTotal();
   const hiddenTotal = sum(frames.map(({ report }) => report.hidden));
   const blocked = sum(frames.map(({ report }) => report.blockedFrames));
-  plans = frames.map(({ frameId, report }) => ({
-    frameId,
-    plan: profile ? planFill(report.fields, profile, unclearAs, report.language) : { ready: [], unclear: 0 },
-  }));
+  plans = frames.map(({ frameId, report }) => ({ frameId, plan: planFor(report) }));
   const filled = frames.flatMap(({ report }) => report.fields.filter(({ status }) => status === 'filled'));
   const willFill: FieldReport[] = [];
   const left: FieldReport[] = [];
@@ -116,12 +117,40 @@ async function show() {
   );
 }
 
+/** Opens a list drawn by the page, finds the option for the profile and picks it. */
+async function fillList(frameId: number, field: FieldReport, replace: boolean): Promise<number> {
+  const { kind } = field;
+  const scope = field.scope === 'unclear' ? unclearAs : field.scope;
+  if (!profile || !kind || !scope) return 0;
+  const { options } = await send<ListReport>(frameId, { type: 'open', id: field.id, replace });
+  if (options.length === 0) return 0;
+  const option = pickOption(options, kind, valueFor(kind, profile, scope), profile);
+  return (await send<FillReport>(frameId, { type: 'choose', option })).filled.length;
+}
+
+/** Writes some fields of a frame, first the ones to type and then its lists, one at a time. */
+async function write(frameId: number, report: ScanReport, planned: PlannedField[]): Promise<number> {
+  const values = planned.map(({ value }) => value);
+  const { filled } = await send<FillReport>(frameId, { type: 'fill', values });
+  let total = filled.length;
+  for (const value of values) if ('list' in value) total += await fillList(frameId, report.fields[value.id]!, value.replace === true);
+  return total;
+}
+
+async function fillFrame(frameId: number, report: ScanReport, plan: Plan): Promise<number> {
+  const countries = plan.ready.filter(({ kind }) => kind === 'country');
+  const total = countries.length > 0 ? await write(frameId, report, countries) : 0;
+  if (total === 0) return write(frameId, report, plan.ready.filter(({ kind }) => kind !== 'country'));
+  // Another country can bring other states, or even other fields: look again before going on.
+  await send(frameId, { type: 'settle' });
+  const now = await send<ScanReport>(frameId, { type: 'scan' });
+  return total + (await write(frameId, now, planFor(now).ready));
+}
+
 async function fill() {
   fillButton.disabled = true;
-  const reports = await Promise.all(
-    plans.map(({ frameId, plan }) => send<FillReport>(frameId, { type: 'fill', values: plan.ready.map(({ value }) => value) })),
-  );
-  if (reports.some(({ filled }) => filled.length > 0)) canUndo = true;
+  const filled = await Promise.all(plans.map(({ frameId, plan }, index) => fillFrame(frameId, frames[index]!.report, plan)));
+  if (sum(filled) > 0) canUndo = true;
   // Some lists load after others are filled (state, then city), so look again.
   await scan();
   await show();
