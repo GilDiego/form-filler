@@ -11,7 +11,19 @@ const join = (...parts: Array<string | undefined>) => parts.filter(Boolean).join
 export function valueFor(kind: Kind, profile: Profile, scope: 'home' | 'fiscal'): string {
   if (isAddressKind(kind)) {
     const address = profile[scope];
-    return (kind === 'streetLine' ? buildStreetLine(address) : address[kind]) ?? '';
+    const interior = address.interior ? `Int. ${address.interior}` : '';
+    switch (kind) {
+      case 'streetLine':
+        return buildStreetLine(address);
+      case 'addressLine1':
+        return buildStreetLine({ ...address, interior: undefined });
+      case 'addressLine2':
+        return [interior, address.neighborhood].filter(Boolean).join(', ');
+      case 'interiorLine':
+        return interior;
+      default:
+        return address[kind] ?? '';
+    }
   }
   const { data } = profile;
   const surnames = join(data.paternalSurname, data.maternalSurname);

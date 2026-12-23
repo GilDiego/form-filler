@@ -66,6 +66,15 @@ test('typed birth dates and one-line addresses are filled', () => {
   expect(planFill(fields, born, null).ready.map(({ value }) => value)).toEqual([{ id: 0, text: '04/15/1990' }, { id: 1, text: 'Calle 1 10 Int. 4' }]);
 });
 
+test('an address in two lines repeats nothing', () => {
+  const home = { street: 'Calle 1', exterior: '10', interior: '4', neighborhood: 'Centro' };
+  const line = (kind: 'addressLine1' | 'addressLine2' | 'interiorLine', more = {}) => valueFor(kind, { ...ana, home: { ...home, ...more } }, 'home');
+  expect(line('addressLine1')).toBe('Calle 1 10');
+  expect(line('addressLine2')).toBe('Int. 4, Centro');
+  expect(line('addressLine2', { interior: undefined })).toBe('Centro');
+  expect(line('interiorLine')).toBe('Int. 4');
+});
+
 test('an export comes back the same', () => expect(parseProfiles(exportProfiles([ana]))).toEqual([ana]));
 
 test('other files are rejected and unknown keys dropped', () => {

@@ -224,6 +224,15 @@
   "k_streetLine": {
     "message": "Dirección"
   },
+  "k_addressLine1": {
+    "message": "Línea de dirección 1"
+  },
+  "k_addressLine2": {
+    "message": "Línea de dirección 2"
+  },
+  "k_interiorLine": {
+    "message": "Línea de dirección 2"
+  },
   "k_middleName": {
     "message": "Segundo nombre (o más)"
   },

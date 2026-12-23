@@ -12,7 +12,8 @@ export type PersonKind =
   | 'birthDay'
   | 'birthMonth'
   | 'birthYear';
-export type AddressKind = AddressPart | 'streetLine';
+/** One line for the whole address, or two when the form splits it. `interiorLine` is a second line without the neighborhood. */
+export type AddressKind = AddressPart | 'streetLine' | 'addressLine1' | 'addressLine2' | 'interiorLine';
 export type Kind = PersonKind | AddressKind;
 
 /** "Nombre", "Apellido" or "Referencia" alone: the other fields of the form decide what they mean. */
@@ -29,6 +30,9 @@ const ADDRESS_KINDS: ReadonlySet<string> = new Set<AddressKind>([
   'country',
   'references',
   'streetLine',
+  'addressLine1',
+  'addressLine2',
+  'interiorLine',
 ]);
 
 export function isAddressKind(kind: Kind): kind is AddressKind {
@@ -73,7 +77,7 @@ const AUTOCOMPLETE: Record<string, LooseKind> = {
   sex: 'gender',
   'street-address': 'streetLine',
   'address-line1': 'streetLine',
-  'address-line2': 'interior',
+  'address-line2': 'addressLine2',
   'address-level1': 'state',
   'address-level2': 'city',
   'address-level3': 'neighborhood',
@@ -119,6 +123,7 @@ const RULES: ReadonlyArray<readonly [RegExp, LooseKind]> = [
   [/\b(municipio|alcaldia|delegacion|ciudad|city|town|localidad)\b/, 'city'],
   [/\b(estado|state|entidad federativa|province|provincia)\b/, 'state'],
   [/\b(pais|country)\b/, 'country'],
+  [/\b(direccion|domicilio|address)( line| linea)? ?2\b|\blinea( de)?( direccion)? 2\b/, 'addressLine2'],
   [/\b(direccion|domicilio|address( line)? 1|street address|address)\b/, 'streetLine'],
   [/\b(calle|street)\b/, 'street'],
   [/^(numero|number|num|no)$/, 'someNumber'],
@@ -189,6 +194,7 @@ export function classifyForm(fields: FieldText[]): Array<Kind | null> {
   const maternalElsewhere = has('maternalSurname');
   const middleElsewhere = has('middleName');
   const separateNumber = has('exterior', 'someNumber');
+  const oneLine = has('addressLine2') ? 'addressLine1' : 'streetLine';
 
   return loose.map((kind): Kind | null => {
     switch (kind) {
@@ -204,9 +210,12 @@ export function classifyForm(fields: FieldText[]): Array<Kind | null> {
       case 'someReference':
         return has('street', 'streetLine') ? 'references' : null;
       case 'streetLine':
-        return separateNumber ? 'street' : 'streetLine';
       case 'street':
-        return separateNumber ? 'street' : 'streetLine';
+        return separateNumber ? 'street' : oneLine;
+      case 'addressLine2':
+        // It only gets what no other field asks for.
+        if (has('interior')) return has('neighborhood') ? null : 'neighborhood';
+        return has('neighborhood') ? 'interiorLine' : 'addressLine2';
       default:
         return kind;
     }

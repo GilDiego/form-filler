@@ -90,6 +90,24 @@ describe('the neighbours decide', () => {
   test('"Número" with no street is unknown', () => expect(kinds('Número')).toEqual([null]));
 });
 
+describe('an address in two lines', () => {
+  test.each([
+    ['Línea de dirección 1', 'Línea de dirección 2 - opcional'],
+    ['Address line 1', 'Address line 2 (optional)'],
+    ['Dirección', 'Dirección 2'],
+    ['Street address', 'Address 2'],
+    ['Calle', 'Línea 2'],
+  ])('%s and %s', (first, second) => expect(kinds(first, second)).toEqual(['addressLine1', 'addressLine2']));
+  test('the second line leaves out what has its own field', () => {
+    expect(kinds('Address line 1', 'Address line 2', 'Colonia')).toEqual(['addressLine1', 'interiorLine', 'neighborhood']);
+    expect(kinds('Calle', 'Número exterior', 'Número interior', 'Dirección 2')).toEqual(['street', 'exterior', 'interior', 'neighborhood']);
+  });
+  test('ids and autocomplete say it too', () => {
+    expect(classifyForm([field('', { internal: ['address.addressLine1'] }), field('', { internal: ['address.addressLine2'] })])).toEqual(['addressLine1', 'addressLine2']);
+    expect(classifyForm([field('Depto, piso', { autocomplete: 'address-line2' })])).toEqual(['interior']);
+  });
+});
+
 describe('which text to believe', () => {
   test('a readable label beats the id', () => {
     expect(classifyForm([field('Comentarios', { internal: ['curp'] })])).toEqual([null]);
