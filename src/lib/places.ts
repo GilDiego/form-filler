@@ -32,7 +32,10 @@ const COUNTRIES: Partial<Record<string, Country>> = {
   CA: { folder: 'canada', states: canada, code: /^[a-z]\d[a-z] ?\d[a-z]\d$/i },
 };
 
-const files = import.meta.glob<Places | Record<string, string[]>>(['../data/*/*.json', '!../data/*/index.json'], { import: 'default' });
+/** As the files store the codes of a city: a list, or in Canada first halves with their second halves in a row. */
+type StoredCodes = string[] | Record<string, string[] | string>;
+
+const files = import.meta.glob<Record<string, StoredCodes>>(['../data/*/*.json', '!../data/*/index.json'], { import: 'default' });
 
 /** Empty for a country without lists. */
 export function stateNames(country: string | undefined): string[] {
@@ -57,9 +60,17 @@ export async function loadPlaces(country: string | undefined, state: string | un
   const known = COUNTRIES[country ?? ''];
   const id = known?.states.find(({ name }) => name === state)?.id;
   const places = (await files[`../data/${known?.folder}/${id}.json`]?.()) ?? {};
-  return Object.fromEntries(
-    Object.entries(places).map(([city, codes]) => [city, Array.isArray(codes) ? Object.fromEntries(codes.map((code) => [code, []])) : codes]),
-  );
+  return Object.fromEntries(Object.entries(places).map(([city, codes]) => [city, readCodes(codes)]));
+}
+
+function readCodes(stored: StoredCodes): Record<string, string[]> {
+  if (Array.isArray(stored)) return Object.fromEntries(stored.map((code) => [code, []]));
+  const codes: Record<string, string[]> = {};
+  for (const [code, value] of Object.entries(stored)) {
+    codes[code] = Array.isArray(value) ? value : [];
+    if (typeof value === 'string') for (const half of value.match(/.{3}/g) ?? []) codes[`${code} ${half}`] = [];
+  }
+  return codes;
 }
 
 export const isCompleteCode = (country: string | undefined, postalCode: string): boolean =>
@@ -69,21 +80,30 @@ export const isCompleteCode = (country: string | undefined, postalCode: string):
 export const writtenCode = (country: string | undefined, postalCode: string): string =>
   country === 'CA' && isCompleteCode(country, postalCode) ? postalCode.toUpperCase().replace(/^(...) ?/, '$1 ') : postalCode;
 
-/** The part of a postal code that is in the lists: "90210-1234" → "90210", "K1A 0B6" → "K1A". */
-function listedCode(country: string | undefined, postalCode: string): string {
-  if (country === 'US') return postalCode.slice(0, 5);
-  return country === 'CA' ? postalCode.slice(0, 3).toUpperCase() : postalCode;
+/** How the lists may have a postal code, the most exact first: "90210-1234" → "90210", "K1A 0B6" → "K1A 0B6" or "K1A". */
+function listedCodes(country: string | undefined, postalCode: string): string[] {
+  if (country === 'US') return [postalCode.slice(0, 5)];
+  return country === 'CA' ? [writtenCode(country, postalCode), postalCode.slice(0, 3).toUpperCase()] : [postalCode];
+}
+
+function citiesOfCode(country: string | undefined, postalCode: string, places: Places): string[] {
+  for (const code of listedCodes(country, postalCode)) {
+    const cities = Object.keys(places).filter((city) => places[city]?.[code]);
+    if (cities.length > 0) return cities;
+  }
+  return [];
 }
 
 /** The state that has a postal code. When two share it, `current` stays if it is one of them. */
 export async function stateOfCode(country: string | undefined, postalCode: string, current?: string): Promise<string | undefined> {
-  const code = listedCode(country, postalCode);
-  const states = COUNTRIES[country ?? '']?.states.filter(({ prefixes }) => prefixes.some((prefix) => code.startsWith(prefix))) ?? [];
-  const found: string[] = [];
-  for (const { name } of states) {
-    if (Object.values(await loadPlaces(country, name)).some((codes) => codes[code])) found.push(name);
+  const start = postalCode.toUpperCase();
+  const states = COUNTRIES[country ?? '']?.states.filter(({ prefixes }) => prefixes.some((prefix) => start.startsWith(prefix))) ?? [];
+  const candidates = await Promise.all(states.map(async ({ name }) => ({ name, cities: Object.values(await loadPlaces(country, name)) })));
+  for (const code of listedCodes(country, postalCode)) {
+    const found = candidates.filter(({ cities }) => cities.some((codes) => codes[code])).map(({ name }) => name);
+    if (found.length > 0) return found.find((name) => name === current) ?? found[0];
   }
-  return found.find((name) => name === current) ?? found[0];
+  return undefined;
 }
 
 export function postalCodes(places: Places, city: string | undefined): string[] {
@@ -94,8 +114,8 @@ export function postalCodes(places: Places, city: string | undefined): string[] 
 /** Neighborhoods of a municipality, only those of the postal code when it is a known one. */
 export function neighborhoods(places: Places, { city, postalCode, country }: Address): Neighborhood[] {
   const codes = (city && places[city]) || {};
-  const code = listedCode(country, postalCode ?? '');
-  const only = codes[code] ? [code] : Object.keys(codes);
+  const code = listedCodes(country, postalCode ?? '').find((listed) => codes[listed]);
+  const only = code ? [code] : Object.keys(codes);
   return only
     .flatMap((code) => (codes[code] ?? []).map((name) => ({ name, postalCode: code })))
     .sort((a, b) => a.name.localeCompare(b.name, 'es'));
@@ -113,8 +133,7 @@ export function sameName(names: readonly string[], text: string | undefined): st
  */
 export function afterChange(address: Address, changed: AddressPart, places: Places): Address {
   const next = { ...address };
-  const code = listedCode(next.country, next.postalCode ?? '');
-  const citiesOfCode = Object.keys(places).filter((city) => places[city]?.[code]);
+  const cities = citiesOfCode(next.country, next.postalCode ?? '', places);
 
   if (changed === 'country' || changed === 'state') {
     delete next.city;
@@ -122,9 +141,9 @@ export function afterChange(address: Address, changed: AddressPart, places: Plac
     delete next.postalCode;
   } else if (changed === 'city') {
     delete next.neighborhood;
-    if (!citiesOfCode.includes(next.city ?? '')) delete next.postalCode;
-  } else if (changed === 'postalCode' && citiesOfCode.length > 0) {
-    if (!citiesOfCode.includes(next.city ?? '')) next.city = citiesOfCode.length === 1 ? citiesOfCode[0] : undefined;
+    if (!cities.includes(next.city ?? '')) delete next.postalCode;
+  } else if (changed === 'postalCode' && cities.length > 0) {
+    if (!cities.includes(next.city ?? '')) next.city = cities.length === 1 ? cities[0] : undefined;
     const names = neighborhoods(places, next).map(({ name }) => name);
     if (names.length > 0 && !names.includes(next.neighborhood ?? '')) next.neighborhood = names.length === 1 ? names[0] : undefined;
   }

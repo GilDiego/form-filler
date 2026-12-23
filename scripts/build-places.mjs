@@ -18,17 +18,17 @@ const COUNTRIES = {
   },
   // The Marshall Islands have US postal codes but are another country.
   US: { folder: 'united-states', language: 'en', prefix: 3, names: {}, skip: ['MH'] },
-  // Only the first half of each code: the 900,000 full ones would weigh more than everything else.
+  // Grouped by the first half of each code. The second halves are kept only where several cities share the first.
   CA: {
     folder: 'canada',
     language: 'en',
     prefix: 1,
     names: { 'Northwest Territory': 'Northwest Territories', 'Nunavut Territory': 'Nunavut' },
-    shorten: (code) => code.slice(0, 3),
+    halves: true,
   },
 };
 const [, , country, file] = process.argv;
-const { folder, language, prefix, names: stateNames, skip = [], shorten = (code) => code } = COUNTRIES[country];
+const { folder, language, prefix, names: stateNames, skip = [], halves } = COUNTRIES[country];
 const hasNeighborhoods = country === 'MX';
 const out = new URL(`../src/data/${folder}/`, import.meta.url);
 const states = new Map();
@@ -36,11 +36,16 @@ for (const line of (await readFile(file, 'utf8')).split('\n')) {
   const [, fullCode, place, stateName, stateId, municipality] = line.split('\t');
   const city = hasNeighborhoods ? municipality : place?.trim();
   if (!city || !stateId || skip.includes(stateId)) continue;
-  const code = shorten(fullCode);
+  const [code, half] = halves ? fullCode.split(' ') : [fullCode];
   if (!states.has(stateId)) states.set(stateId, { name: stateNames[stateName] ?? stateName, prefixes: new Set(), cities: {} });
   const state = states.get(stateId);
   state.prefixes.add(code.slice(0, prefix));
-  ((state.cities[city] ??= {})[code] ??= new Set()).add(place.trim());
+  ((state.cities[city] ??= {})[code] ??= new Set()).add(half ?? place.trim());
+}
+
+const citiesOf = new Map();
+for (const { cities } of states.values()) {
+  for (const codes of Object.values(cities)) for (const code of Object.keys(codes)) citiesOf.set(code, (citiesOf.get(code) ?? 0) + 1);
 }
 
 const order = new Intl.Collator(language).compare;
@@ -50,9 +55,12 @@ await mkdir(out, { recursive: true });
 const index = [];
 for (const [id, { name, prefixes, cities }] of states) {
   index.push({ id, name, prefixes: [...prefixes].sort() });
-  const places = sorted(cities, (codes) =>
-    hasNeighborhoods ? sorted(codes, (names) => [...names].sort(order)) : Object.keys(codes).sort(),
-  );
+  const places = sorted(cities, (codes) => {
+    if (hasNeighborhoods) return sorted(codes, (names) => [...names].sort(order));
+    if (!halves) return Object.keys(codes).sort();
+    // {"T0A": "0A10A2"}: every three letters are the second half of a code.
+    return Object.fromEntries(Object.keys(codes).sort().map((code) => [code, citiesOf.get(code) > 1 ? [...codes[code]].sort().join('') : '']));
+  });
   await writeFile(new URL(`${id}.json`, out), JSON.stringify(places));
 }
 index.sort((a, b) => order(a.name, b.name));

@@ -140,7 +140,7 @@ export class AddressForm {
     const pickedOption = options.find(({ name, postalCode }) => name === known && (!shown.postalCode || postalCode === shown.postalCode));
     const oneCode = new Set(options.map(({ postalCode }) => postalCode)).size === 1;
 
-    // Canada's lists only have the first half of each code, so there is nothing whole to suggest.
+    // Most of Canada's lists only have the first half of each code, so there is nothing whole to suggest.
     const codes = country === 'CA' ? [] : postalCodes(places, shown.city);
     this.codes.replaceChildren(...codes.map((code) => new Option(code, code)));
     for (const [part, input] of this.inputs) {

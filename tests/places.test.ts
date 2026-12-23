@@ -29,10 +29,21 @@ test('a postal code gives its state, also with its long form', async () => {
   expect(await stateOfCode('US', '06320')).toBe('Connecticut');
   expect(await stateOfCode('CA', 'm5v 3l9')).toBe('Ontario');
   expect(await stateOfCode('CA', 'X0A 0H0')).toBe('Nunavut');
-  // Ottawa and Gatineau share it.
-  expect(await stateOfCode('CA', 'K1A 0B1')).toBe('Ontario');
-  expect(await stateOfCode('CA', 'K1A 0B1', 'Quebec')).toBe('Quebec');
+  // Ottawa and Gatineau share the first half: the whole code decides, or the state already chosen.
+  const gatineau = Object.keys((await loadPlaces('CA', 'Quebec')).Gatineau ?? {}).find((code) => code.startsWith('K1A '))!;
+  expect(await stateOfCode('CA', gatineau)).toBe('Quebec');
+  expect(await stateOfCode('CA', 'K1A 9Z9')).toBe('Ontario');
+  expect(await stateOfCode('CA', 'K1A 9Z9', 'Quebec')).toBe('Quebec');
   expect(await stateOfCode('US', '00000')).toBeUndefined();
+});
+
+test('a whole Canadian code gives the city, even where many share its first half', async () => {
+  const alberta = await loadPlaces('CA', 'Alberta');
+  const address = { country: 'CA', state: 'Alberta' };
+  expect(afterChange({ ...address, postalCode: 'T0A 0A1' }, 'postalCode', alberta).city).toBe('Saddle Lake');
+  expect(afterChange({ ...address, postalCode: 't2p1j9' }, 'postalCode', alberta).city).toBe('Calgary');
+  // A code newer than the data: the city is left to choose.
+  expect(afterChange({ ...address, postalCode: 'T0A 9Z9' }, 'postalCode', alberta).city).toBeUndefined();
 });
 
 test('codes and states are written as each country does', async () => {
