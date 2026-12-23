@@ -103,7 +103,7 @@ async function show() {
   reportButton.textContent = t('copyReport');
   fillButton.disabled = ready.size === 0 || (!address.hidden && unclearAs === null);
 
-  // Fill becomes a check, with Undo next to it, once there is nothing else to fill.
+  // Fill becomes a check, and Undo appears next to the title, once there is nothing else to fill.
   const finished = done && canUndo;
   action.classList.toggle('done', finished);
   undoButton.hidden = !finished;
@@ -154,7 +154,6 @@ async function fill() {
   // Some lists load after others are filled (state, then city), so look again.
   await scan();
   await show();
-  if (canUndo && !undoButton.hidden) undoButton.focus();
 }
 
 async function undo() {
