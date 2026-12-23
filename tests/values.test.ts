@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import type { FieldReport } from '../src/lib/messages';
 import { planFill } from '../src/lib/plan';
 import { exportProfiles, mergeProfiles, parseProfiles, type Profile } from '../src/lib/profile';
@@ -14,7 +14,7 @@ const ana: Profile = {
 };
 const options = (...texts: string[]) => texts.map((text, index) => ({ text, value: String(index) }));
 const report = (more: Partial<FieldReport>): FieldReport => ({
-  id: 0, label: '', internal: [], autocomplete: '', kind: 'postalCode', scope: 'home', hint: '', options: null, maxLength: -1, inputType: 'text', status: 'empty', ...more,
+  id: 0, label: '', internal: [], autocomplete: '', kind: 'postalCode', scope: 'home', hint: '', options: null, list: false, form: 0, current: null, maxLength: -1, inputType: 'text', status: 'empty', ...more,
 });
 
 test('names are built from their parts', () => {
@@ -109,6 +109,27 @@ test('a shared country code picks the right country', () => {
   const fields = [report({ kind: 'phoneCode', options: options('United States +1', 'Canada +1', 'Mexico +52') })];
   expect(planFill(fields, canada, null).ready[0]?.value).toEqual({ id: 0, option: 1 });
   expect(planFill(fields, ana, null).ready[0]?.value).toEqual({ id: 0, option: 2 });
+});
+
+describe('a country the page already has chosen', () => {
+  const mexican = { ...ana, home: { ...ana.home, country: 'MX' } };
+  const chosen = (kind: 'country' | 'phoneCode', text: string, more: Partial<FieldReport> = {}) =>
+    report({ id: 0, kind, status: 'preset', list: true, current: { text, value: '' }, ...more });
+  const plan = (...fields: FieldReport[]) => planFill(fields, mexican, null).ready.map(({ value }) => value);
+
+  test('changes along with the address or phone it belongs to', () => {
+    expect(plan(chosen('country', 'Estados Unidos'), report({ id: 1 }))[0]).toEqual({ id: 0, list: 'México', replace: true });
+    expect(plan(chosen('phoneCode', '+1'), report({ id: 1, kind: 'phone' }))[0]).toEqual({ id: 0, list: '+52', replace: true });
+  });
+  test('stays when it is already right', () => {
+    expect(plan(chosen('country', 'Mexico'), report({ id: 1 }))).toHaveLength(1);
+    expect(plan(chosen('phoneCode', '+52'), report({ id: 1, kind: 'phone' }))).toHaveLength(1);
+  });
+  test('stays over data someone typed, in another form or alone', () => {
+    expect(plan(chosen('country', 'Estados Unidos'), report({ id: 1 }), report({ id: 2, kind: 'city', status: 'busy' }))).toHaveLength(1);
+    expect(plan(chosen('country', 'Estados Unidos'), report({ id: 1, form: 1 }))).toHaveLength(1);
+    expect(plan(chosen('country', 'Estados Unidos'))).toEqual([]);
+  });
 });
 
 test('an unspecified gender, or one asked as free text, is not filled', () => {

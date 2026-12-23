@@ -1,9 +1,11 @@
-import { addressScope, classifyForm, isAddressKind, type FieldText } from '../lib/classify';
-import type { FieldReport, FillReport, FillValue, PageRequest, ScanReport } from '../lib/messages';
+import { addressScope, classifyForm, isAddressKind, LIST_KINDS, type FieldText } from '../lib/classify';
+import { chosenText, LIST_BUTTON, OpenList, settle } from '../lib/list-box';
+import type { FieldReport, FillReport, FillValue, ListReport, ListValue, PageRequest, ScanReport } from '../lib/messages';
 import { hidePreviews, showPreviews, type Preview } from '../lib/preview';
 import { isVisible } from '../lib/visibility';
 
-type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+/** A button is a list drawn by the page. It can be another element that acts as one, without a form or a name. */
+type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | HTMLButtonElement;
 
 /** One thing to answer. A group of radio buttons counts as one field. */
 interface Field {
@@ -21,6 +23,13 @@ const YELLOW = '#eab308';
 const GREEN_TINT = 'rgb(22 163 74 / 0.16)';
 const GREY_TINT = 'rgb(110 110 110 / 0.35)';
 
+/** Menus of the site, such as its country or language, are not part of a form. */
+const SITE_MENU = 'header, footer, nav, [role="banner"], [role="contentinfo"], [role="navigation"], [role="menubar"], [role="toolbar"]';
+
+const isTyped = (control: Control): control is HTMLInputElement | HTMLTextAreaElement =>
+  control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement;
+const isList = (control: Control) => !isTyped(control) && !(control instanceof HTMLSelectElement);
+const formOf = (control: Control) => control.form ?? control.closest('form');
 const clean = (text: string | null | undefined) => (text ?? '').replace(/\s+/g, ' ').trim();
 
 function findControls(root: Document | ShadowRoot): Control[] {
@@ -28,6 +37,8 @@ function findControls(root: Document | ShadowRoot): Control[] {
   for (const element of root.querySelectorAll('*')) {
     if (element instanceof HTMLInputElement ? !NOT_FIELDS.has(element.type) : element instanceof HTMLSelectElement || element instanceof HTMLTextAreaElement) {
       if (!element.matches(SEARCH)) found.push(element as Control);
+    } else if (element.matches(LIST_BUTTON) && !element.matches(SEARCH) && !element.closest(SITE_MENU) && !element.querySelector('input, select, textarea')) {
+      found.push(element as HTMLButtonElement);
     }
     if (element.shadowRoot) found.push(...findControls(element.shadowRoot));
   }
@@ -69,7 +80,8 @@ function labelTexts(control: Control): string[] {
   const byId = (control.getAttribute('aria-labelledby') ?? '').split(/\s+/).filter(Boolean);
   return [
     ...[...(control.labels ?? [])].map(ownText),
-    ...byId.map((id) => root.getElementById(id)).flatMap((element) => (element ? [ownText(element)] : [])),
+    // The button of a list also names itself after the option it shows.
+    ...byId.map((id) => root.getElementById(id)).flatMap((element) => (element && !control.contains(element) ? [ownText(element)] : [])),
     clean(control.getAttribute('aria-label')),
   ].filter(Boolean);
 }
@@ -109,7 +121,7 @@ function describe({ control, radios }: Field): FieldText {
     visible,
     internal: [control.name, control.id].filter(Boolean),
     autocomplete: control.getAttribute('autocomplete') ?? '',
-    inputType: control.type,
+    inputType: isList(control) ? 'list' : control.type,
   };
 }
 
@@ -148,11 +160,11 @@ function isEmpty({ control, radios }: Field): boolean {
     if (!option || !option.value || option.disabled) return true;
     return control.selectedIndex === 0 && /^\W*(selecciona|seleccione|elige|elija|escoge|select|choose|pick)\b|^\W*$/i.test(option.text);
   }
-  return control.value.trim() === '';
+  return (isList(control) ? chosenText(control) : control.value.trim()) === '';
 }
 
 function isLocked({ control }: Field): boolean {
-  return control.matches(':disabled') || (!(control instanceof HTMLSelectElement) && control.readOnly);
+  return control.matches(':disabled, [aria-disabled="true"]') || (isTyped(control) && control.readOnly);
 }
 
 function optionsOf({ control, radios }: Field): FieldReport['options'] {
@@ -167,7 +179,9 @@ const written = new WeakSet<Control>();
 /** Fields that stayed empty after writing in them: the page does not accept the value. */
 let refused = new WeakSet<Control>();
 /** How to empty again each field filled since the popup opened, oldest first. */
-let undoSteps: Array<() => void> = [];
+let undoSteps: Array<() => void | Promise<void>> = [];
+/** The list that is open right now, waiting for an option. */
+let opened: { field: Field; list: OpenList } | null = null;
 const marked = new Map<HTMLElement, Array<{ name: string; value: string; priority: string }>>();
 
 function mark(field: Field, willFill: boolean) {
@@ -198,7 +212,9 @@ function previewOf(value: FillValue): Preview | null {
   const field = fields[value.id];
   if (!field) return null;
   const { control, radios } = field;
-  const stillEmpty = () => isEmpty(field);
+  const before = shownText(control);
+  const stillEmpty = () => (value.replace ? shownText(control) === before : isEmpty(field));
+  if ('list' in value) return { target: control, text: value.list, stillEmpty };
   if ('option' in value) {
     const radio = radios?.[value.option];
     if (radio) return { target: [...(radio.labels ?? [])].find(isVisible) ?? radio, text: null, stillEmpty };
@@ -211,6 +227,12 @@ function previewOf(value: FillValue): Preview | null {
   return { target: control, text, stillEmpty };
 }
 
+/** The option that a list shows, whoever draws it. */
+function shownText(control: Control): string {
+  if (control instanceof HTMLSelectElement) return control.selectedOptions[0]?.text ?? '';
+  return isList(control) ? chosenText(control) : '';
+}
+
 function clear() {
   hidePreviews();
   for (const element of [...marked.keys()]) unmark(element);
@@ -221,19 +243,41 @@ function statusOf(field: Field): FieldReport['status'] {
   return written.has(field.control) ? 'filled' : 'busy';
 }
 
+/** A country or phone code already chosen, which may be only the default of the page. */
+function isPreset(field: Field, kind: FieldReport['kind']): boolean {
+  const { control } = field;
+  if (kind !== 'country' && kind !== 'phoneCode') return false;
+  if (field.radios || isTyped(control) || control.closest(SITE_MENU)) return false;
+  return !isEmpty(field) && !isLocked(field) && !refused.has(control) && !written.has(control);
+}
+
+function currentOption({ control }: Field): FieldReport['current'] {
+  return { text: shownText(control), value: control instanceof HTMLSelectElement ? control.value : '' };
+}
+
 function scan(): ScanReport {
   clear();
   const all = findFields();
-  fields = all.filter(fieldIsVisible);
+  // Some buttons open a dialog, not a list: they count only when they ask for something a list can have.
+  const listKind = (field: Field) => classifyForm([describe(field)])[0] ?? null;
+  const isField = (field: Field) => {
+    if (field.control.getAttribute('aria-haspopup') !== 'dialog' || !isList(field.control)) return true;
+    const kind = listKind(field);
+    return kind !== null && LIST_KINDS.has(kind);
+  };
+  const visible = new Set(all.filter(fieldIsVisible));
+  fields = [...visible].filter(isField);
 
   const texts = new Map(fields.map((field) => [field, describe(field)]));
-  const forms = Map.groupBy(fields, (field) => field.control.form);
+  const forms = Map.groupBy(fields, (field) => formOf(field.control));
+  const formNumbers = [...forms.keys()];
   const reports = new Map<Field, Pick<FieldReport, 'kind' | 'scope'>>();
   for (const group of forms.values()) {
     const kinds = classifyForm(group.map((field) => texts.get(field)!));
     const hasTaxFields = kinds.some((kind) => kind === 'rfc' || kind === 'legalName' || kind === 'taxRegime' || kind === 'cfdiUse');
     group.forEach((field, index) => {
-      const kind = kinds[index] ?? null;
+      const found = kinds[index] ?? null;
+      const kind = found && isList(field.control) && !LIST_KINDS.has(found) ? null : found;
       const { visible, internal } = texts.get(field)!;
       const scope = kind && isAddressKind(kind) ? addressScope([...visible, ...internal], sectionTexts(field.control), hasTaxFields) : 'home';
       reports.set(field, { kind, scope });
@@ -250,16 +294,19 @@ function scan(): ScanReport {
       ...reports.get(field)!,
       hint: [field.control.getAttribute('placeholder') ?? '', ...labelTexts(field.control), scriptedDateFormat(field.control)].join(' '),
       options: optionsOf(field),
-      maxLength: field.control instanceof HTMLSelectElement ? -1 : field.control.maxLength,
-      inputType: field.control.type,
-      status: statusOf(field),
+      list: isList(field.control),
+      form: formNumbers.indexOf(formOf(field.control)),
+      maxLength: isTyped(field.control) ? field.control.maxLength : -1,
+      inputType: isList(field.control) ? 'list' : field.control.type,
+      ...(isPreset(field, reports.get(field)!.kind) ? { status: 'preset' as const, current: currentOption(field) } : { status: statusOf(field), current: null }),
     })),
-    hidden: all.length - fields.length,
+    // A closed menu is not a hidden field.
+    hidden: all.filter((field) => !isList(field.control) && !visible.has(field)).length,
     blockedFrames: [...document.querySelectorAll('iframe')].filter((frame) => !frame.contentDocument && !CAPTCHA.test(frame.src) && isVisible(frame)).length,
   };
 }
 
-function write(field: Field, value: FillValue): boolean {
+function write(field: Field, value: Exclude<FillValue, ListValue>): boolean {
   const { control, radios } = field;
   if ('option' in value) {
     if (radios) {
@@ -296,19 +343,66 @@ function undoStep({ control, radios }: Field): () => void {
   };
 }
 
-function undo() {
+async function undo() {
   // Backwards: a list that depends on another one was filled after it.
-  for (const step of undoSteps.reverse()) step();
+  let waited = false;
+  for (const step of undoSteps.reverse()) {
+    const done = step();
+    waited ||= done instanceof Promise;
+    await done;
+  }
+  // The page empties the list of states a moment after its country changes.
+  if (waited) await settle();
   undoSteps = [];
   refused = new WeakSet();
+}
+
+/** The page may have changed since the scan, or because of the previous field: look again. */
+function canWrite(field: Field | undefined, replace = false): field is Field {
+  return Boolean(field?.control.isConnected) && (replace || isEmpty(field!)) && !isLocked(field!) && fieldIsVisible(field!);
+}
+
+async function openList(id: number, replace: boolean): Promise<ListReport> {
+  const field = fields[id];
+  if (!canWrite(field, replace)) return { options: [] };
+  // The previews are over the button.
+  hidePreviews();
+  const list = await OpenList.open(field.control);
+  if (!list) refused.add(field.control);
+  opened = list && { field, list };
+  return { options: list?.options.map(({ text, value }) => ({ text, value })) ?? [] };
+}
+
+async function chooseOption(index: number): Promise<FillReport> {
+  if (!opened) return { filled: [] };
+  const { field, list } = opened;
+  const { control } = field;
+  opened = null;
+  const option = list.options[index];
+  const before = list.options.find(({ selected }) => selected) ?? list.options.find(({ text }) => text === chosenText(control));
+  if (!option) await list.close();
+  if (!option || !(await list.choose(option))) {
+    refused.add(control);
+    return { filled: [] };
+  }
+  refused.delete(control);
+  written.add(control);
+  undoSteps.push(async () => {
+    // These lists have no way back to empty; one that depends on the country empties with it.
+    if (!before || !control.isConnected) return;
+    const again = await OpenList.open(control);
+    const same = again?.options.find(({ text, value }) => text === before.text && value === before.value);
+    if (again && same && (await again.choose(same))) written.delete(control);
+    else await again?.close();
+  });
+  return { filled: [fields.indexOf(field)] };
 }
 
 function fill(values: FillValue[]): FillReport {
   const filled: number[] = [];
   for (const value of values) {
     const field = fields[value.id];
-    // The page may have changed since the scan, or because of the previous field: look again.
-    if (!field?.control.isConnected || !isEmpty(field) || isLocked(field) || !fieldIsVisible(field)) continue;
+    if ('list' in value || !canWrite(field, value.replace)) continue;
     const step = undoStep(field);
     if (!write(field, value)) {
       refused.add(field.control);
@@ -321,7 +415,7 @@ function fill(values: FillValue[]): FillReport {
   return { filled };
 }
 
-function answer(request: PageRequest): ScanReport | FillReport | true {
+async function answer(request: PageRequest): Promise<ScanReport | FillReport | ListReport | true> {
   switch (request.type) {
     case 'scan':
       return scan();
@@ -334,8 +428,15 @@ function answer(request: PageRequest): ScanReport | FillReport | true {
     }
     case 'fill':
       return fill(request.values);
+    case 'open':
+      return openList(request.id, request.replace);
+    case 'choose':
+      return chooseOption(request.option);
+    case 'settle':
+      await settle();
+      return true;
     case 'undo':
-      undo();
+      await undo();
       return true;
     case 'clear':
       clear();
@@ -352,7 +453,9 @@ export default defineUnlistedScript(() => {
   if (globalThis.formFillerReady) return;
   globalThis.formFillerReady = true;
   browser.runtime.onMessage.addListener((request: PageRequest, _sender, reply) => {
-    reply(answer(request));
+    void answer(request).then(reply);
+    // Keeps the line open: lists take a moment.
+    return true;
   });
   // Closing the popup cuts this connection: the marks go away, and there is nothing left to undo.
   browser.runtime.onConnect.addListener((port) =>

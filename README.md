@@ -3,8 +3,8 @@
 Chrome extension that marks, counts and fills the visible personal-data fields of a page. English and Spanish, with a section for Mexican data (CURP, RFC, tax address).
 
 1. Click the icon: fields to fill turn green and show what will go in them, the rest turn yellow and shaded, and the popup says `Will fill 8 of 10 fields`, which ones, what is left alone and how many fields are hidden.
-2. Click **Fill**. Hidden fields, fields with text, cards and passwords are left alone. Nothing is ever submitted.
-3. The button turns into a check and the marks go away. **Undo** empties those fields again, until you close the popup.
+2. Click **Fill**. Hidden fields, fields with text, cards and passwords are left alone. Only a country or phone code that the page already had chosen can change, along with an empty address or phone. Nothing is ever submitted.
+3. The button turns into a check and the marks go away. **Undo** empties those fields again, and brings back the country the page had, until you close the popup.
 
 **Copy report** copies the name of each field and what happened with it, to tell what failed. It never includes your data.
 
@@ -21,7 +21,8 @@ It can hold several profiles; each Chrome profile keeps its own default.
 ## Limits
 
 - Hidden-field detection covers the usual tricks (transparent, tiny, off-screen, clipped, covered), not every possible one.
-- Fields in frames from another site, and lists that are not real `<select>` elements, are not filled.
+- Fields in frames from another site are not filled.
+- Lists drawn by the page, instead of real `<select>` elements, are filled only when they say what they are to screen readers (ARIA roles). Undo cannot empty one that started empty, unless it empties along with its country.
 
 ## Install from source
 

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8" />
+<title>Lists drawn by the page</title>
+<style>
+  body { font: 16px system-ui; max-width: 420px; margin: 24px auto; }
+  .row { margin: 10px 0; position: relative; } label { display: block; }
+  input, [aria-haspopup] { box-sizing: border-box; width: 100%; min-height: 34px; padding: 6px 12px; border: 1px solid #777; border-radius: 8px; background: #fff; font: inherit; text-align: left; }
+  [role='listbox'] { position: absolute; z-index: 1; left: 0; right: 0; max-height: 120px; overflow: auto; background: #fff; border: 1px solid #777; }
+  [role='option'] { height: 30px; }
+</style>
+<form>
+  <div class="row"><label for="name">Nombre de la organización - <i>opcional</i></label><input id="name" /></div>
+  <div class="row"><label for="code">Código de país</label><button type="button" id="code" aria-haspopup="listbox" aria-expanded="false"></button></div>
+  <div class="row"><label for="phone">Número de teléfono</label><input id="phone" /></div>
+  <div class="row"><label for="country">País o región</label><button type="button" id="country" aria-haspopup="dialog" aria-expanded="false"></button></div>
+  <div class="row"><label for="line1">Línea de dirección 1</label><input id="line1" /></div>
+  <div class="row"><label for="line2">Línea de dirección 2 - <i>opcional</i></label><input id="line2" /></div>
+  <div class="row"><label for="city">Ciudad</label><input id="city" /></div>
+  <div class="row"><span id="state-label">Estado, provincia o región</span><div id="state" role="combobox" tabindex="0" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="state-label"></div></div>
+  <div class="row"><label for="zip">Código postal</label><input id="zip" /></div>
+  <button type="button" id="help" aria-haspopup="dialog">Ayuda</button>
+</form>
+<footer><button type="button" id="site" aria-haspopup="listbox" aria-label="País">Estados Unidos</button></footer>
+<script>
+  const many = Array.from({ length: 60 }, (_, index) => [`País ${index}`, `+9${String(index).padStart(2, '0')}`]);
+  const countries = [['Estados Unidos', '+1'], ...many, ['México', '+52'], ['Zambia', '+260']];
+  let states = ['Alabama', 'Texas'];
+
+  /** `early`: opens when the button goes down and picks when it goes up, as the lists of AWS do. The others use clicks. */
+  function makeList(id, options, picked, early) {
+    const button = document.getElementById(id);
+    let list = null;
+    const toggle = () => {
+      button.setAttribute('aria-expanded', String(!list));
+      if (list) return list.remove(), (list = null);
+      list = document.createElement('div');
+      list.setAttribute('role', 'listbox');
+      const all = options();
+      // Only the options in sight exist.
+      const draw = () => {
+        const first = Math.floor(list.scrollTop / 30);
+        const spacer = (rows) => Object.assign(document.createElement('div'), { style: `height: ${rows * 30}px` });
+        list.replaceChildren(
+          spacer(first),
+          ...all.slice(first, first + 6).map((texts) => {
+            const option = document.createElement('div');
+            option.setAttribute('role', 'option');
+            option.setAttribute('aria-selected', String(texts.at(-1) === button.textContent));
+            option.append(...texts.map((text) => Object.assign(document.createElement('span'), { textContent: text })));
+            option.addEventListener(early ? 'mouseup' : 'click', () => { button.textContent = texts.at(-1); toggle(); picked?.(texts[0]); });
+            return option;
+          }),
+          spacer(Math.max(0, all.length - first - 6)),
+        );
+      };
+      button.after(list);
+      list.addEventListener('scroll', draw);
+      // The options take a moment, as if they came from a server.
+      setTimeout(draw, 100);
+    };
+    button.addEventListener(early ? 'mousedown' : 'click', toggle);
+  }
+  makeList('code', () => countries, null, true);
+  makeList('country', () => countries.map(([name]) => [name]), (name) => {
+    setTimeout(() => {
+      states = name === 'México' ? ['Campeche', 'Yucatán'] : ['Alabama', 'Texas'];
+      document.getElementById('state').textContent = '';
+    }, 150);
+  }, true);
+  makeList('state', () => states.map((name) => [name]), null, false);
+  makeList('site', () => countries.map(([name]) => [name]), null, true);
+  document.getElementById('code').textContent = '+1';
+  document.getElementById('country').textContent = 'Estados Unidos';
+</script>
+</html>

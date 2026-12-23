@@ -6,7 +6,7 @@ export interface Preview {
   target: HTMLElement;
   /** null only paints the target, as with a radio button that already has its text. */
   text: string | null;
-  /** Becomes false when the field gets something in it. */
+  /** Becomes false when the field changes. */
   stillEmpty: () => boolean;
 }
 
@@ -18,6 +18,8 @@ const COPIED = [
 function iconWidth(target: HTMLElement): number {
   // The arrow of a restyled list is drawn in its right padding.
   if (target instanceof HTMLSelectElement) return Math.max(18, parseFloat(getComputedStyle(target).paddingRight) || 0);
+  // Lists drawn by the page have their arrow at the end.
+  if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return 32;
   return target instanceof HTMLInputElement && target.type === 'date' ? 28 : 0;
 }
 

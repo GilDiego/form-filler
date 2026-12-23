@@ -5,7 +5,7 @@ import { buildReport } from '../src/lib/report';
 
 const profile: Profile = { id: '1', name: 'Personal', data: { givenName: 'Ana', phone: '9990000000' }, home: { state: 'Yucatán' }, fiscal: {} };
 const field = (more: Partial<FieldReport>): FieldReport => ({
-  id: 0, label: 'Name', internal: ['fname'], autocomplete: '', kind: 'givenName', scope: 'home', hint: '', options: null, maxLength: -1, inputType: 'text', status: 'empty', ...more,
+  id: 0, label: 'Name', internal: ['fname'], autocomplete: '', kind: 'givenName', scope: 'home', hint: '', options: null, list: false, form: 0, current: null, maxLength: -1, inputType: 'text', status: 'empty', ...more,
 });
 
 test('the report says what happened with each field, without the data', () => {

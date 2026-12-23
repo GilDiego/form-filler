@@ -52,6 +52,11 @@ export interface FieldText {
 const NEVER =
   /\b(tarjeta|card|cc|cvv|cvc|cvv2|clabe|iban|nip|pin|password|passwd|contrasena|clave|otp|codigo de (verificacion|seguridad|confirmacion)|verification code|security code|one time|captcha|cupon|coupon|promo\w*|descuento|discount|search|buscar|busqueda)\b/;
 
+/** What a list drawn by the page can ask for. The rest is typed. */
+export const LIST_KINDS: ReadonlySet<Kind> = new Set<Kind>([
+  'phoneCode', 'country', 'state', 'city', 'neighborhood', 'gender', 'nationality', 'birthDay', 'birthMonth', 'birthYear', 'taxRegime', 'cfdiUse',
+]);
+
 /** Data about someone or something else. */
 const SOMEONE_ELSE =
   /\b(padre|madre|father|mother|tutor|conyuge|esposo|esposa|spouse|beneficiari[oa]|beneficiary|referencia|reference|emergencia|emergency|mascota|pet|empresa|company|compania|escuela|school|usuario|username|user name|user id|login|banco|bank|producto|product|archivo|file|destinatario|recipient|jefe|supervisor)\b/;
