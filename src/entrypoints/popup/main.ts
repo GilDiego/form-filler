@@ -19,7 +19,9 @@ const address = byId('address', HTMLFieldSetElement);
 const framesNote = byId('frames', HTMLParagraphElement);
 const chooser = byId('chooser', HTMLLabelElement);
 const select = byId('profile', HTMLSelectElement);
+const action = byId('action', HTMLDivElement);
 const fillButton = byId('fill', HTMLButtonElement);
+const undoButton = byId('undo', HTMLButtonElement);
 const skipped = byId('skipped', HTMLParagraphElement);
 
 let tabId = -1;
@@ -27,6 +29,8 @@ let frames: Frame[] = [];
 let plans: Array<{ frameId: number; plan: Plan }> = [];
 let profile: Profile | undefined;
 let unclearAs: 'home' | 'fiscal' | null = null;
+/** Something was filled since the popup opened, so it can be undone. */
+let canUndo = false;
 
 const send = <T>(frameId: number, request: PageRequest): Promise<T> => browser.tabs.sendMessage(tabId, request, { frameId });
 const sum = (numbers: number[]) => numbers.reduce((total, value) => total + value, 0);
@@ -92,6 +96,15 @@ async function show() {
   framesNote.textContent = t('blockedFrames', blocked);
   fillButton.disabled = ready.length === 0 || (!address.hidden && unclearAs === null);
 
+  // Fill becomes a check, with Undo next to it, once there is nothing else to fill.
+  const finished = done && canUndo;
+  action.classList.toggle('done', finished);
+  undoButton.hidden = !finished;
+  if (finished) {
+    await Promise.all(frames.map(({ frameId }) => send(frameId, { type: 'clear' })));
+    return;
+  }
+
   await Promise.all(
     plans.map(({ frameId, plan }) => send(frameId, { type: 'mark', values: plan.ready.map(({ value }) => value) })),
   );
@@ -102,11 +115,21 @@ async function fill() {
   const reports = await Promise.all(
     plans.map(({ frameId, plan }) => send<FillReport>(frameId, { type: 'fill', values: plan.ready.map(({ value }) => value) })),
   );
-  const filled = sum(reports.map((report) => report.filled.length));
+  if (reports.some(({ filled }) => filled.length > 0)) canUndo = true;
   // Some lists load after others are filled (state, then city), so look again.
   await scan();
   await show();
-  count.textContent = t('filled', filled, visibleTotal());
+  if (canUndo && !undoButton.hidden) undoButton.focus();
+}
+
+async function undo() {
+  undoButton.disabled = true;
+  await Promise.all(frames.map(({ frameId }) => send(frameId, { type: 'undo' })));
+  canUndo = false;
+  await scan();
+  await show();
+  undoButton.disabled = false;
+  fillButton.focus();
 }
 
 async function start() {
@@ -142,6 +165,7 @@ async function start() {
     void show();
   });
   fillButton.addEventListener('click', () => void fill());
+  undoButton.addEventListener('click', () => void undo());
 }
 
 void start();

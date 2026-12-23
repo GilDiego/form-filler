@@ -164,6 +164,10 @@ function optionsOf({ control, radios }: Field): FieldReport['options'] {
 let fields: Field[] = [];
 /** Fields this extension wrote in, so they are not shown as left alone afterwards. */
 const written = new WeakSet<Control>();
+/** Fields that stayed empty after writing in them: the page does not accept the value. */
+let refused = new WeakSet<Control>();
+/** How to empty again each field filled since the popup opened, oldest first. */
+let undoSteps: Array<() => void> = [];
 const marked = new Map<HTMLElement, Array<{ name: string; value: string; priority: string }>>();
 
 function mark(field: Field, willFill: boolean) {
@@ -213,7 +217,7 @@ function clear() {
 }
 
 function statusOf(field: Field): FieldReport['status'] {
-  if (isEmpty(field)) return isLocked(field) ? 'busy' : 'empty';
+  if (isEmpty(field)) return isLocked(field) || refused.has(field.control) ? 'busy' : 'empty';
   return written.has(field.control) ? 'filled' : 'busy';
 }
 
@@ -265,10 +269,36 @@ function write(field: Field, value: FillValue): boolean {
   } else {
     control.value = value.text;
   }
+  announce(control);
+  return control.value !== '';
+}
+
+/** Tells the page that a field changed, as if someone had typed in it. */
+function announce(control: Control) {
   control.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
   control.dispatchEvent(new Event('change', { bubbles: true }));
   control.dispatchEvent(new FocusEvent('blur'));
-  return control.value !== '';
+}
+
+/** Remembers an empty field as it is now, to leave it the same way later. */
+function undoStep({ control, radios }: Field): () => void {
+  const { value } = control;
+  const index = control instanceof HTMLSelectElement ? control.selectedIndex : -1;
+  return () => {
+    const changed = radios?.find((radio) => radio.checked) ?? control;
+    if (radios) for (const radio of radios) radio.checked = false;
+    else if (control instanceof HTMLSelectElement) control.selectedIndex = index;
+    else control.value = value;
+    written.delete(control);
+    announce(changed);
+  };
+}
+
+function undo() {
+  // Backwards: a list that depends on another one was filled after it.
+  for (const step of undoSteps.reverse()) step();
+  undoSteps = [];
+  refused = new WeakSet();
 }
 
 function fill(values: FillValue[]): FillReport {
@@ -277,8 +307,13 @@ function fill(values: FillValue[]): FillReport {
     const field = fields[value.id];
     // The page may have changed since the scan, or because of the previous field: look again.
     if (!field?.control.isConnected || !isEmpty(field) || isLocked(field) || !fieldIsVisible(field)) continue;
-    if (!write(field, value)) continue;
+    const step = undoStep(field);
+    if (!write(field, value)) {
+      refused.add(field.control);
+      continue;
+    }
     written.add(field.control);
+    undoSteps.push(step);
     filled.push(value.id);
   }
   return { filled };
@@ -297,6 +332,9 @@ function answer(request: PageRequest): ScanReport | FillReport | true {
     }
     case 'fill':
       return fill(request.values);
+    case 'undo':
+      undo();
+      return true;
     case 'clear':
       clear();
       return true;
@@ -314,6 +352,12 @@ export default defineUnlistedScript(() => {
   browser.runtime.onMessage.addListener((request: PageRequest, _sender, reply) => {
     reply(answer(request));
   });
-  // Closing the popup cuts this connection, and the marks go away with it.
-  browser.runtime.onConnect.addListener((port) => port.onDisconnect.addListener(clear));
+  // Closing the popup cuts this connection: the marks go away, and there is nothing left to undo.
+  browser.runtime.onConnect.addListener((port) =>
+    port.onDisconnect.addListener(() => {
+      clear();
+      undoSteps = [];
+      refused = new WeakSet();
+    }),
+  );
 });

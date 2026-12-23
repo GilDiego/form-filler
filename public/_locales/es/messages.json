@@ -14,6 +14,9 @@
   "fill": {
     "message": "Llenar"
   },
+  "undo": {
+    "message": "Deshacer"
+  },
   "hidden": {
     "message": "Campos ocultos, sin tocar: $1"
   },

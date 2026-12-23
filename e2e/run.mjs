@@ -152,7 +152,7 @@ try {
   console.log('ok  previews are shown, and the page cannot read them');
   assert.match(await read('skipped'), /Número de tarjeta/);
   assert.equal(await page.$eval('#search', (element) => element.style.outline), '');
-  assert.match(await read('count'), / 19 /);
+  assert.match(await read('count'), / 20 /);
   assert.equal(await page.evaluate(() => scrollY), 0);
 
   assert.match(await willFill(), /^Nombre, Apellido, Apellido materno, Celular, CURP/);
@@ -179,15 +179,33 @@ try {
     n: 'Ana María', ap: 'López', am: 'Ruiz', cel: '9990000000', curp: profile.data.curp, born: '1990-04-15', sx: 'M',
     st: 'Calle 1', ext: '10', state: '31', country: 'MEX', refs: 'Portón azul', rfc: profile.data.rfc, cp: '06000', city: 'Mérida', col: 'Centro',
   });
-  assert.equal(Number(/\d+/.exec(await read('count'))[0]), promised);
+  // One field empties itself on every change, so it is left out of the count.
+  assert.equal(Number(/\d+/.exec(await read('count'))[0]), promised - 1);
+  assert.match(await read('skipped'), /Colonia/);
   await popup.screenshot({ path: path.join(shots, 'popup-filled.png') });
-  assert.match(await page.$eval('#n', (element) => element.style.outline), /rgb\(22, 163, 74\)/);
+  assert.equal(await page.evaluate(() => document.querySelectorAll('[style*="outline"]').length), 0);
   assert.doesNotMatch(await read('skipped'), /Nombre/);
   assert.deepEqual(await hosts(), []);
   console.log('ok  fills exactly the promised fields; hidden, card, comments and typed email untouched');
   assert.equal(await page.evaluate(() => window.submitted), 0);
   assert.ok((await page.evaluate(() => window.events)).includes('n'));
   console.log('ok  the page hears the changes and nothing is submitted');
+
+  const width = () => popup.$eval('#fill', (element) => element.getBoundingClientRect().width);
+  await popup.waitForFunction(() => document.getAnimations().length === 0, { timeout: 5000 });
+  assert.equal(await width(), 40);
+  await popup.screenshot({ path: path.join(shots, 'popup-done.png') });
+  await popup.click('#undo');
+  await until(popup, 'count', '^(Will fill|Se llenarán)');
+  assert.deepEqual(await values(), before);
+  assert.equal(await popup.$eval('#undo', (element) => element.hidden), true);
+  assert.match(await page.$eval('#n', (element) => element.style.outline), /rgb\(22, 163, 74\)/);
+  await popup.waitForFunction(() => document.getAnimations().length === 0, { timeout: 5000 });
+  assert.ok((await width()) > 250);
+  await popup.click('#fill');
+  await until(popup, 'count', '^(Filled|Se llenaron)');
+  assert.deepEqual(await values(), after);
+  console.log('ok  Fill becomes a round check, and Undo leaves the page as it was');
 
   await popup.close();
   await page.waitForFunction(() => !document.querySelector('#n').style.outline, { timeout: 5000 });

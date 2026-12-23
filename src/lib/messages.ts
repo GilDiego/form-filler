@@ -12,7 +12,7 @@ export interface FieldReport {
   options: Array<{ text: string; value: string }> | null;
   maxLength: number;
   inputType: string;
-  /** 'filled': by this extension, since the page was opened. 'busy': it already has something, or the page does not let anyone edit it. */
+  /** 'filled': by this extension, since the page was opened. 'busy': it already has something, or the page does not let it be filled. */
   status: 'empty' | 'busy' | 'filled';
 }
 
@@ -33,6 +33,8 @@ export type PageRequest =
   /** Carries the values too, to show them over the fields before writing anything. */
   | { type: 'mark'; values: FillValue[] }
   | { type: 'fill'; values: FillValue[] }
+  /** Empties again what was filled since the popup opened. */
+  | { type: 'undo' }
   | { type: 'clear' };
 
 export interface FillReport {

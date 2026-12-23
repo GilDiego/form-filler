@@ -14,6 +14,9 @@
   "fill": {
     "message": "Fill"
   },
+  "undo": {
+    "message": "Undo"
+  },
   "hidden": {
     "message": "Hidden fields, left alone: $1"
   },
