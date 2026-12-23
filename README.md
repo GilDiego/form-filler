@@ -6,6 +6,8 @@ Chrome extension that marks, counts and fills the visible personal-data fields o
 2. Click **Fill**. Hidden fields, fields with text, cards and passwords are left alone. Nothing is ever submitted.
 3. The button turns into a check and the marks go away. **Undo** empties those fields again, until you close the popup.
 
+**Copy report** copies the name of each field and what happened with it, to tell what failed. It never includes your data.
+
 It can hold several profiles; each Chrome profile keeps its own default.
 
 ## Privacy

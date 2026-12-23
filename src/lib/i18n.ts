@@ -8,11 +8,14 @@ export const t = (name: MessageName, ...parts: Array<string | number>): string =
 
 export const kindLabel = (kind: Kind): string => t(`k_${kind}`);
 
-/** Fills data-t="messageName" as text and data-t-label="messageName" as the name of an icon button. */
+/** Fills data-t="messageName" as text, data-t-title as tooltip and data-t-label as the name of an icon button. */
 export function translatePage() {
   document.documentElement.lang = browser.i18n.getUILanguage();
   for (const element of document.querySelectorAll<HTMLElement>('[data-t]')) {
     element.textContent = t(element.dataset.t as MessageName);
+  }
+  for (const element of document.querySelectorAll<HTMLElement>('[data-t-title]')) {
+    element.title = t(element.dataset.tTitle as MessageName);
   }
   for (const element of document.querySelectorAll<HTMLElement>('[data-t-label]')) {
     const name = t(element.dataset.tLabel as MessageName);

@@ -14,7 +14,7 @@ const ana: Profile = {
 };
 const options = (...texts: string[]) => texts.map((text, index) => ({ text, value: String(index) }));
 const report = (more: Partial<FieldReport>): FieldReport => ({
-  id: 0, label: '', kind: 'postalCode', scope: 'home', hint: '', options: null, maxLength: -1, inputType: 'text', status: 'empty', ...more,
+  id: 0, label: '', internal: [], autocomplete: '', kind: 'postalCode', scope: 'home', hint: '', options: null, maxLength: -1, inputType: 'text', status: 'empty', ...more,
 });
 
 test('names are built from their parts', () => {
