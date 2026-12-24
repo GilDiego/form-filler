@@ -1,6 +1,6 @@
 import { addressScope, classifyForm, isAddressKind, LIST_KINDS, type FieldText } from '../lib/classify';
-import { chosenText, LIST_BUTTON, OpenList, settle } from '../lib/list-box';
-import type { FieldReport, FillReport, FillValue, ListReport, ListValue, PageRequest, ScanReport } from '../lib/messages';
+import { chosenText, INVITATION, LIST_BUTTON, OpenList, settle } from '../lib/list-box';
+import type { FieldReport, FillReport, FillValue, ListReport, ListValue, PageAnswer, PageReplies, PageRequest, ScanReport } from '../lib/messages';
 import { hidePreviews, showPreviews, type Preview } from '../lib/preview';
 import { isVisible } from '../lib/visibility';
 
@@ -158,7 +158,7 @@ function isEmpty({ control, radios }: Field): boolean {
   if (control instanceof HTMLSelectElement) {
     const option = control.selectedOptions[0];
     if (!option || !option.value || option.disabled) return true;
-    return control.selectedIndex === 0 && /^\W*(selecciona|seleccione|elige|elija|escoge|select|choose|pick)\b|^\W*$/i.test(option.text);
+    return control.selectedIndex === 0 && INVITATION.test(option.text);
   }
   return (isList(control) ? chosenText(control) : control.value.trim()) === '';
 }
@@ -415,7 +415,7 @@ function fill(values: FillValue[]): FillReport {
   return { filled };
 }
 
-async function answer(request: PageRequest): Promise<ScanReport | FillReport | ListReport | true> {
+async function answer(request: PageRequest): Promise<PageReplies[PageRequest['type']]> {
   switch (request.type) {
     case 'scan':
       return scan();
@@ -452,8 +452,11 @@ export default defineUnlistedScript(() => {
   // The popup injects this file every time it opens; listen only once.
   if (globalThis.formFillerReady) return;
   globalThis.formFillerReady = true;
-  browser.runtime.onMessage.addListener((request: PageRequest, _sender, reply) => {
-    void answer(request).then(reply);
+  browser.runtime.onMessage.addListener((request: PageRequest, _sender, reply: (answer: PageAnswer<PageRequest['type']>) => void) => {
+    void answer(request).then(
+      (value) => reply({ ok: true, value }),
+      (error: unknown) => reply({ ok: false, message: String(error) }),
+    );
     // Keeps the line open: lists take a moment.
     return true;
   });

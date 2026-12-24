@@ -19,7 +19,7 @@ const server = createServer(async (request, response) => {
     response.writeHead(404).end();
   }
 });
-await new Promise((done) => server.listen(0, done));
+await new Promise((done) => server.listen(0, '127.0.0.1', done));
 const url = `http://127.0.0.1:${server.address().port}/form.html`;
 
 const profile = {
@@ -257,6 +257,8 @@ try {
   assert.deepEqual(await lists(), start);
   await page.screenshot({ path: path.join(shots, 'lists-marked.png') });
   await popup2.click('#fill');
+  const locked = () => popup2.$eval('#profile', (e) => e.disabled);
+  assert.equal(await locked(), true);
   await until(popup2, 'count', '^(Filled|Se llenaron)');
   assert.deepEqual(await lists(), {
     ...start, code: '+52', phone: '9990000000', country: 'México', line1: 'Calle 1 10', line2: 'Int. 4, Centro', city: 'Mérida', state: 'Yucatán', zip: '97000',
@@ -267,8 +269,21 @@ try {
   await popup2.click('#undo');
   await until(popup2, 'count', '^(Will fill|Se llenarán)');
   assert.deepEqual(await lists(), start);
-  await popup2.close();
+  assert.equal(await locked(), false);
   console.log('ok  Undo brings back the default country and phone code');
+
+  // The page goes away under an open popup.
+  await popup2.click('#fill');
+  await until(popup2, 'count', '^(Filled|Se llenaron)');
+  await page.reload({ waitUntil: 'networkidle0' });
+  await popup2.click('#undo');
+  await until(popup2, 'count', '^(The page changed|La página cambió)');
+  assert.equal(await popup2.$eval('#fill', (e) => e.disabled), true);
+  assert.equal(await popup2.$eval('#action', (e) => e.classList.contains('done')), false);
+  assert.equal(await locked(), true);
+  assert.deepEqual(await lists(), start);
+  await popup2.close();
+  console.log('ok  says so when the page stops answering');
 } finally {
   await browser.close();
   server.close();

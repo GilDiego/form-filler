@@ -6,6 +6,9 @@
 /** Text boxes with suggestions are not here: they are filled as text. */
 export const LIST_BUTTON = '[role="combobox"]:not(input, select, textarea), button[aria-haspopup="listbox"], button[aria-haspopup="dialog"]';
 
+/** What a list shows while nothing is chosen: "Select…", "--" or nothing. */
+export const INVITATION = /^\W*(selecciona|seleccione|elige|elija|escoge|select|choose|pick)\b|^\W*$/i;
+
 export interface ListOption {
   text: string;
   value: string;
@@ -42,7 +45,7 @@ function spacedText(element: Element): string {
 export function chosenText(button: Element): string {
   if (button.querySelector('[class*="placeholder" i]') || button.matches('[data-placeholder]')) return '';
   const text = spacedText(button);
-  return /^\W*(selecciona|seleccione|elige|elija|escoge|select|choose|pick)\b|^\W*$/i.test(text) ? '' : text;
+  return INVITATION.test(text) ? '' : text;
 }
 
 function press(element: Element, ...types: string[]) {
