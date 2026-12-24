@@ -88,6 +88,15 @@ export function readProfile(item: unknown): Profile | null {
   return { id: item.id, name: item.name, data, home: readAddress(item.home), fiscal: readAddress(item.fiscal) };
 }
 
+/** Reads what the browser has saved. Whatever is not a profile is left out; with nothing readable, the store is empty. */
+export function readStore(saved: unknown): Store {
+  const { profiles, defaultId } = isRecord(saved) ? saved : {};
+  return {
+    profiles: Array.isArray(profiles) ? profiles.map(readProfile).filter((profile) => profile !== null) : [],
+    defaultId: typeof defaultId === 'string' ? defaultId : null,
+  };
+}
+
 const EXPORT_FORMAT = 'form-filler-profiles';
 
 export function exportProfiles(profiles: Profile[]): string {

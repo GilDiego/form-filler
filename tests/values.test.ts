@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { FieldReport } from '../src/lib/messages';
 import { planFill } from '../src/lib/plan';
-import { exportProfiles, mergeProfiles, parseProfiles, type Profile } from '../src/lib/profile';
+import { exportProfiles, mergeProfiles, parseProfiles, readStore, type Profile } from '../src/lib/profile';
 import { formatPhone, phoneCountries } from '../src/lib/phone';
 import { dateOrder, matchOption, valueFor } from '../src/lib/values';
 
@@ -174,4 +174,12 @@ test('short boxes get the short form of a state or postal code', () => {
   expect(write({ postalCode: '90210-1234' }, { maxLength: 5 })).toEqual({ id: 0, text: '90210' });
   expect(write({ postalCode: 'K1A 0B6' }, { maxLength: 6 })).toEqual({ id: 0, text: 'K1A0B6' });
   expect(write({ postalCode: 'K1A 0B6' }, { maxLength: 5 })).toBeUndefined();
+});
+
+test.each([
+  ['nothing saved yet', undefined, { profiles: [], defaultId: null }],
+  ['a store without a list', { profiles: 'x', defaultId: 7 }, { profiles: [], defaultId: null }],
+  ['a broken profile next to a good one', { profiles: [null, ana], defaultId: '1' }, { profiles: [ana], defaultId: '1' }],
+])('saved data is read without trusting it: %s', (_name, saved, expected) => {
+  expect(readStore(saved)).toEqual(expected);
 });
