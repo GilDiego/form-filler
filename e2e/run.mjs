@@ -29,7 +29,8 @@ const profile = {
   fiscal: { postalCode: '06000' },
 };
 
-const browser = await puppeteer.launch({ enableExtensions: [extensionPath], args: ['--lang=es'], defaultViewport: { width: 900, height: 800 } });
+// Chrome takes its language from --lang on Windows, and from LANGUAGE on Linux.
+const browser = await puppeteer.launch({ enableExtensions: [extensionPath], args: ['--lang=es'], env: { ...process.env, LANGUAGE: 'es' }, defaultViewport: { width: 900, height: 800 } });
 const popupTarget = () => browser.waitForTarget((target) => target.url().endsWith('/popup.html'), { timeout: 10000 });
 const until = (page, id, pattern) =>
   page.waitForFunction((i, p) => new RegExp(p).test(document.getElementById(i).textContent), { timeout: 5000 }, id, pattern);
