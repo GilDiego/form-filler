@@ -1,5 +1,5 @@
 import { byId, kindLabel, t, translatePage } from '../../lib/i18n';
-import type { FieldReport, FillReport, ListReport, PageRequest, ScanReport } from '../../lib/messages';
+import type { FieldReport, PageAnswer, PageReplies, PageRequest, ScanReport } from '../../lib/messages';
 import { pickOption, planFill, type Plan, type PlannedField } from '../../lib/plan';
 import { defaultProfile, type Profile } from '../../lib/profile';
 import { buildReport } from '../../lib/report';
@@ -37,7 +37,12 @@ let unclearAs: 'home' | 'fiscal' | null = null;
 /** Something was filled since the popup opened, so it can be undone. */
 let canUndo = false;
 
-const send = <T>(frameId: number, request: PageRequest): Promise<T> => browser.tabs.sendMessage(tabId, request, { frameId });
+async function send<R extends PageRequest>(frameId: number, request: R): Promise<PageReplies[R['type']]> {
+  const answer: PageAnswer<R['type']> = await browser.tabs.sendMessage(tabId, request, { frameId });
+  if (!answer.ok) throw new Error(answer.message);
+  return answer.value;
+}
+
 const sum = (numbers: number[]) => numbers.reduce((total, value) => total + value, 0);
 const visibleTotal = () => sum(frames.map(({ report }) => report.fields.length));
 
@@ -67,7 +72,7 @@ const planFor = (report: ScanReport): Plan =>
 async function scan() {
   const injected = await browser.scripting.executeScript({ target: { tabId, allFrames: true }, files: ['/page.js'] });
   frames = await Promise.all(
-    injected.map(async ({ frameId }) => ({ frameId, report: await send<ScanReport>(frameId, { type: 'scan' }) })),
+    injected.map(async ({ frameId }) => ({ frameId, report: await send(frameId, { type: 'scan' }) })),
   );
 }
 
@@ -122,16 +127,16 @@ async function fillList(frameId: number, field: FieldReport, replace: boolean): 
   const { kind } = field;
   const scope = field.scope === 'unclear' ? unclearAs : field.scope;
   if (!profile || !kind || !scope) return 0;
-  const { options } = await send<ListReport>(frameId, { type: 'open', id: field.id, replace });
+  const { options } = await send(frameId, { type: 'open', id: field.id, replace });
   if (options.length === 0) return 0;
   const option = pickOption(options, kind, valueFor(kind, profile, scope), profile);
-  return (await send<FillReport>(frameId, { type: 'choose', option })).filled.length;
+  return (await send(frameId, { type: 'choose', option })).filled.length;
 }
 
 /** Writes some fields of a frame, first the ones to type and then its lists, one at a time. */
 async function write(frameId: number, report: ScanReport, planned: PlannedField[]): Promise<number> {
   const values = planned.map(({ value }) => value);
-  const { filled } = await send<FillReport>(frameId, { type: 'fill', values });
+  const { filled } = await send(frameId, { type: 'fill', values });
   let total = filled.length;
   for (const value of values) if ('list' in value) total += await fillList(frameId, report.fields[value.id]!, value.replace === true);
   return total;
@@ -143,7 +148,7 @@ async function fillFrame(frameId: number, report: ScanReport, plan: Plan): Promi
   if (total === 0) return write(frameId, report, plan.ready.filter(({ kind }) => kind !== 'country'));
   // Another country can bring other states, or even other fields: look again before going on.
   await send(frameId, { type: 'settle' });
-  const now = await send<ScanReport>(frameId, { type: 'scan' });
+  const now = await send(frameId, { type: 'scan' });
   return total + (await write(frameId, now, planFor(now).ready));
 }
 
@@ -164,6 +169,35 @@ async function undo() {
   await show();
   undoButton.disabled = false;
   fillButton.focus();
+}
+
+/**
+ * The page went to another address or failed halfway: say so instead of waiting forever.
+ * The choices stay locked, because another frame may still be filling.
+ */
+function stop(error: unknown) {
+  console.error(error);
+  count.textContent = t('pageStopped');
+  listNames([]);
+  skipped.textContent = '';
+  action.classList.remove('done');
+  fillButton.disabled = true;
+  undoButton.hidden = true;
+  select.disabled = true;
+  address.disabled = true;
+}
+
+/** Nobody can change the profile or the address halfway, which would mix the data of two. */
+async function withChoicesLocked(work: () => Promise<void>) {
+  select.disabled = true;
+  address.disabled = true;
+  try {
+    await work();
+    select.disabled = false;
+    address.disabled = false;
+  } catch (error) {
+    stop(error);
+  }
 }
 
 async function copyReport() {
@@ -204,20 +238,20 @@ async function start() {
     return;
   }
   browser.tabs.connect(tabId);
-  await show();
+  await show().catch(stop);
 
   select.addEventListener('change', () => {
     profile = store.profiles.find(({ id }) => id === select.value);
-    void show();
+    void show().catch(stop);
   });
   address.addEventListener('change', () => {
     const picked = address.querySelector<HTMLInputElement>('input:checked')?.value;
     unclearAs = picked === 'home' || picked === 'fiscal' ? picked : null;
-    void show();
+    void show().catch(stop);
   });
-  fillButton.addEventListener('click', () => void fill());
+  fillButton.addEventListener('click', () => void withChoicesLocked(fill));
   reportButton.addEventListener('click', () => void copyReport());
-  undoButton.addEventListener('click', () => void undo());
+  undoButton.addEventListener('click', () => void withChoicesLocked(undo));
 }
 
 void start();

@@ -56,6 +56,21 @@ export type PageRequest =
   | { type: 'undo' }
   | { type: 'clear' };
 
+/** What the page answers to each request. */
+export interface PageReplies {
+  scan: ScanReport;
+  mark: true;
+  fill: FillReport;
+  open: ListReport;
+  choose: FillReport;
+  settle: true;
+  undo: true;
+  clear: true;
+}
+
+/** A failure is answered too: without an answer, the popup would wait forever. */
+export type PageAnswer<T extends PageRequest['type']> = { ok: true; value: PageReplies[T] } | { ok: false; message: string };
+
 export interface ListReport {
   options: Array<{ text: string; value: string }>;
 }

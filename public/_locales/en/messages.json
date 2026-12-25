@@ -53,6 +53,9 @@
   "noFields": {
     "message": "No visible fields here."
   },
+  "pageStopped": {
+    "message": "The page changed or stopped answering. Open Form Filler again."
+  },
   "blockedFrames": {
     "message": "Embedded frames from another site, not checked: $1"
   },

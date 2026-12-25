@@ -53,6 +53,9 @@
   "noFields": {
     "message": "Aquí no hay campos visibles."
   },
+  "pageStopped": {
+    "message": "La página cambió o dejó de responder. Abre Form Filler de nuevo."
+  },
   "blockedFrames": {
     "message": "Marcos incrustados de otro sitio sin revisar: $1"
   },
