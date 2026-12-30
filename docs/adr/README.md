@@ -23,3 +23,5 @@ Every ADR here is written as public documentation: the project's reasons, withou
 | [0010](0010-lists-drawn-by-the-page.md) | Lists drawn by the page are clicked, and a default country can change | Accepted |
 | [0011](0011-undo-next-to-the-title.md) | Undo sits next to the title, not where Fill was | Accepted |
 | [0012](0012-eslint-with-typescript-6.md) | ESLint with type information, on TypeScript 6 next to 7 | Accepted |
+| [0013](0013-recognition-with-rules.md) | Recognition with rules on the visible text | Accepted |
+| [0014](0014-visibility-from-the-appearance.md) | Visibility from the appearance of the field | Accepted |

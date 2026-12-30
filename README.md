@@ -36,3 +36,9 @@ Needs Node.js.
 ## Credits
 
 Postal codes of Mexico, the United States and Canada, and neighborhoods of Mexico: [GeoNames](https://www.geonames.org/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), grouped by state, with some state names changed and Canada's codes shortened.
+
+## Documentation
+
+- [docs/PRD.md](docs/PRD.md): features, supported platforms and scope.
+- [docs/plan.md](docs/plan.md): implemented changes and known limitations.
+- [docs/adr/](docs/adr/README.md): architecture decision records.
