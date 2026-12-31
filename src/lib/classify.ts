@@ -57,6 +57,10 @@ export const LIST_KINDS: ReadonlySet<Kind> = new Set<Kind>([
   'phoneCode', 'country', 'state', 'city', 'neighborhood', 'gender', 'nationality', 'birthDay', 'birthMonth', 'birthYear', 'taxRegime', 'cfdiUse',
 ]);
 
+/** Explicit relationships take precedence over autocomplete and address hints. */
+const OTHER_PERSON =
+  /\b(friends?|amig[oa]s?|companer[oa]s?|colegas?|colleagues?|co ?workers?|partners?|parejas?|relatives?|parientes?|familiar(?:es)?|herman[oa]s?|siblings?|brothers?|sisters?|hij[oa]s?|children|child|sons?|daughters?|parents?|guardians?|tutora|abuel[oa]s?|grandparents?|niet[oa]s?|prim[oa]s?|cousins?|novi[oa]s?|boyfriend|girlfriend|husband|wife|boss|manager|beneficiaries|otra persona|otr[oa] (participante|contacto|usuario|destinatari[oa])|someone else|another (person|participant|contact|user)|other person)\b/;
+
 /** Data about someone or something else. */
 const SOMEONE_ELSE =
   /\b(padre|madre|father|mother|tutor|conyuge|esposo|esposa|spouse|beneficiari[oa]|beneficiary|referencia|reference|emergencia|emergency|mascota|pet|empresa|company|compania|escuela|school|usuario|username|user name|user id|login|banco|bank|producto|product|archivo|file|destinatario|recipient|jefe|supervisor)\b/;
@@ -172,6 +176,7 @@ function classifyLoose(field: FieldText): LooseKind | null {
   // An id like "user[name]" says little when the person can read "Nombre".
   const hasVisibleText = field.visible.some((text) => normalize(text));
   const meaningful = hasVisibleText ? field.visible : field.internal;
+  if (meaningful.some((text) => OTHER_PERSON.test(normalize(text)))) return null;
   // "Referencias" often comes with an example like "in front of the school".
   const aboutTheAddress = meaningful.map(normalize).some((text) => ADDRESS_REFERENCES.test(text) || SOME_REFERENCE.test(text));
   if (!aboutTheAddress && meaningful.some((text) => SOMEONE_ELSE.test(normalize(text)))) return null;

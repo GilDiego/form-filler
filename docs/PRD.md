@@ -110,6 +110,8 @@ Acceptance criteria:
 - The other fields of the form define an ambiguous one. "Name" is the full name only if the form has no field for the
   surname.
 - Fields for cards, passwords, codes and searches are never filled.
+- English and Spanish labels that identify another person, such as a friend, sibling or colleague, keep the field
+  empty even when its autocomplete attribute requests the email address of the user.
 - In a list, the extension selects an option only if it has the same meaning as the data of the profile.
 
 Implementation: `src/lib/classify.ts`, `src/lib/values.ts` and `src/lib/plan.ts`.

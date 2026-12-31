@@ -58,6 +58,21 @@ describe('one field at a time', () => {
     'Buscar por nombre',
     'Nombre de usuario',
     'Nombre de la madre',
+    "Friend's email",
+    'Your friend’s phone number',
+    'Correo de tu amiga',
+    'Teléfono del compañero de trabajo',
+    'Nombre de otro participante',
+    'Correo electrónico de otra persona',
+    'Nombre del hermano',
+    'Correo de la hija',
+    'Email of another person',
+    'Parent email',
+    'Guardian phone',
+    'Colleague email',
+    'Partner name',
+    'Sibling email',
+    'Nombre de tu pareja',
     'Nombre de la empresa',
     'Teléfono de emergencia',
     'Estado civil',
@@ -68,6 +83,18 @@ describe('one field at a time', () => {
     'Nombre de la referencia',
     'Referencia de pago',
   ])('%s is left alone', (label) => expect(kinds(label)).toEqual([null]));
+});
+
+test('another person takes precedence over email hints without changing the user’s own fields', () => {
+  const email = { autocomplete: 'email', inputType: 'email' };
+  expect(classifyForm([
+    field('Your email', email),
+    field("Friend's email", email),
+    field('', { ...email, internal: ['friendEmail'] }),
+    field('Tu correo electrónico', email),
+    field('Correo de tu compañero', email),
+    field('Family name', { autocomplete: 'family-name' }),
+  ])).toEqual(['email', null, null, 'email', null, 'surnames']);
 });
 
 describe('the neighbours decide', () => {
