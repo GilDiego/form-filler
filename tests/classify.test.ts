@@ -25,6 +25,7 @@ describe('one field at a time', () => {
     ['Correo electrónico', 'email'],
     ['Your email (we never share it with partners)', 'email'],
     ['Your email (never shared with partners)', 'email'],
+    ['Your email (we never sell or share it with partners)', 'email'],
     ['Tu correo (no se comparte con amigos)', 'email'],
     ['Tu correo (no lo compartimos con amigos)', 'email'],
     ['Referencias de entrega (ejemplo: frente a la casa del vecino)', 'references'],
@@ -103,12 +104,13 @@ test('another person takes precedence over email hints without changing the user
   const email = { autocomplete: 'email', inputType: 'email' };
   expect(classifyForm([
     field('Your email', email),
+    field('', { ...email, visible: ['Your email', 'We never share it with partners'] }),
     field("Friend's email", email),
     field('', { ...email, internal: ['friendEmail'] }),
     field('Tu correo electrónico', email),
     field('Correo de tu compañero', email),
     field('Family name', { autocomplete: 'family-name' }),
-  ])).toEqual(['email', null, null, 'email', null, 'surnames']);
+  ])).toEqual(['email', 'email', null, null, 'email', null, 'surnames']);
 });
 
 describe('the neighbours decide', () => {
