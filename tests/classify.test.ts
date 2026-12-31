@@ -105,12 +105,15 @@ test('another person takes precedence over email hints without changing the user
   expect(classifyForm([
     field('Your email', email),
     field('', { ...email, visible: ['Your email', 'We never share it with partners'] }),
+    field('', { ...email, visible: ['Email', 'We never share your friend’s email'] }),
+    field('', { ...email, visible: ['Email', 'We do not share your colleague’s email with anyone'] }),
+    field('', { ...email, visible: ['Email', 'No compartimos el correo de tu amigo'] }),
     field("Friend's email", email),
     field('', { ...email, internal: ['friendEmail'] }),
     field('Tu correo electrónico', email),
     field('Correo de tu compañero', email),
     field('Family name', { autocomplete: 'family-name' }),
-  ])).toEqual(['email', 'email', null, null, 'email', null, 'surnames']);
+  ])).toEqual(['email', 'email', null, null, null, null, null, 'email', null, 'surnames']);
 });
 
 describe('the neighbours decide', () => {
