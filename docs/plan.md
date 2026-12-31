@@ -39,7 +39,8 @@ The current features are described in the [PRD](PRD.md).
 ### Values
 
 - **Country and gender by language.** In a page whose `lang` attribute is not English, or is missing, a text field
-  receives the name of the country in Spanish, and the extension looks for the gender in Spanish in a drawn list.
+  receives the name of the country in Spanish. In a drawn list, only the preview is in Spanish: the option is selected
+  in either language.
 - **Country or phone code that the user selected.** The extension cannot know whether the page or the user selected it. It
   can replace the selection while the address or the phone of the form is empty.
 - **Phone.** The field receives only the national number. If the form has no field for the phone code, the user adds it.
