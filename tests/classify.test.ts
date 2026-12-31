@@ -24,6 +24,8 @@ describe('one field at a time', () => {
     ['Segundo nombre', 'middleName'],
     ['Correo electrónico', 'email'],
     ['Your email (we never share it with partners)', 'email'],
+    ['Your email (never shared with partners)', 'email'],
+    ['Tu correo (no se comparte con amigos)', 'email'],
     ['Tu correo (no lo compartimos con amigos)', 'email'],
     ['Referencias de entrega (ejemplo: frente a la casa del vecino)', 'references'],
     ['Dirección de correo electrónico', 'email'],
@@ -86,6 +88,7 @@ describe('one field at a time', () => {
 
 test.each([
   'Correo de tus padres', 'Email de tus madres', 'Roommate email', 'Correo de mi vecino',
+  'Please provide, for example, a friend’s email',
   'Correo de otra persona', 'Correo de un amigo', 'Friend’s email', 'Mail de tu amiga',
 ])('skips a third-party email even with autocomplete: %s', (label) => {
   expect(classifyForm([field(label, { autocomplete: 'email' })])).toEqual([null]);

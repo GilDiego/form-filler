@@ -177,7 +177,14 @@ function classifyLoose(field: FieldText): LooseKind | null {
   const hasVisibleText = field.visible.some((text) => normalize(text));
   const meaningful = hasVisibleText ? field.visible : field.internal;
   // Examples and privacy notices can mention someone who does not own the requested data.
-  const labels = meaningful.map((text) => normalize(text).split(/\b(?:ejemplo|por ejemplo|example|for example|we (?:never|will not|do not)|no (?:lo |la )?compartimos)\b/)[0] ?? '');
+  const labels = meaningful.map((text) => {
+    const normalized = normalize(text);
+    const notice = /\b(?:we (?:never|will not|do not) share|never shared|not shared|no (?:lo |la )?compartimos|no se comparte)\b/;
+    const primary = normalized.split(notice)[0]?.trim();
+    if (primary && primary !== normalized && firstMatch([primary])) return primary;
+    const address = normalized.split(/\b(?:por ejemplo|ejemplo|for example|example)\b/)[0]?.trim();
+    return address && (ADDRESS_REFERENCES.test(address) || SOME_REFERENCE.test(address)) ? address : normalized;
+  });
   if (labels.some((text) => OTHER_PERSON.test(text))) return null;
   // "Referencias" often comes with an example like "in front of the school".
   const aboutTheAddress = meaningful.map(normalize).some((text) => ADDRESS_REFERENCES.test(text) || SOME_REFERENCE.test(text));
