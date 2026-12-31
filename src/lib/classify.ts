@@ -59,7 +59,7 @@ export const LIST_KINDS: ReadonlySet<Kind> = new Set<Kind>([
 
 /** Explicit relationships take precedence over autocomplete and address hints. */
 const OTHER_PERSON =
-  /\b(friends?|amig[oa]s?|companer[oa]s?|colegas?|colleagues?|co ?workers?|partners?|parejas?|relatives?|parientes?|familiar(?:es)?|herman[oa]s?|siblings?|brothers?|sisters?|hij[oa]s?|children|child|sons?|daughters?|parents?|guardians?|tutora|abuel[oa]s?|grandparents?|niet[oa]s?|prim[oa]s?|cousins?|novi[oa]s?|boyfriend|girlfriend|husband|wife|boss|manager|beneficiaries|otra persona|otr[oa] (participante|contacto|usuario|destinatari[oa])|someone else|another (person|participant|contact|user)|other person)\b/;
+  /\b(friends?|amig[oa]s?|padres|madres|vecin[oa]s?|neighbou?rs?|roommates?|housemates?|companer[oa]s?|colegas?|colleagues?|co ?workers?|partners?|parejas?|relatives?|parientes?|familiar(?:es)?|herman[oa]s?|siblings?|brothers?|sisters?|hij[oa]s?|children|child|sons?|daughters?|parents?|guardians?|tutora|abuel[oa]s?|grandparents?|niet[oa]s?|prim[oa]s?|cousins?|novi[oa]s?|boyfriend|girlfriend|husband|wife|boss|manager|beneficiaries|otra persona|otr[oa] (participante|contacto|usuario|destinatari[oa])|someone else|another (person|participant|contact|user)|other person)\b/;
 
 /** Data about someone or something else. */
 const SOMEONE_ELSE =
@@ -176,10 +176,12 @@ function classifyLoose(field: FieldText): LooseKind | null {
   // An id like "user[name]" says little when the person can read "Nombre".
   const hasVisibleText = field.visible.some((text) => normalize(text));
   const meaningful = hasVisibleText ? field.visible : field.internal;
-  if (meaningful.some((text) => OTHER_PERSON.test(normalize(text)))) return null;
+  // Examples and privacy notices can mention someone who does not own the requested data.
+  const labels = meaningful.map((text) => normalize(text).split(/\b(?:ejemplo|por ejemplo|example|for example|we (?:never|will not|do not)|no (?:lo |la )?compartimos)\b/)[0] ?? '');
+  if (labels.some((text) => OTHER_PERSON.test(text))) return null;
   // "Referencias" often comes with an example like "in front of the school".
   const aboutTheAddress = meaningful.map(normalize).some((text) => ADDRESS_REFERENCES.test(text) || SOME_REFERENCE.test(text));
-  if (!aboutTheAddress && meaningful.some((text) => SOMEONE_ELSE.test(normalize(text)))) return null;
+  if (!aboutTheAddress && labels.some((text) => SOMEONE_ELSE.test(text))) return null;
 
   const auto = tokens.map((token) => AUTOCOMPLETE[token]).find(Boolean) ?? null;
   const shown = firstMatch(field.visible);

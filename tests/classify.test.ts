@@ -23,6 +23,9 @@ describe('one field at a time', () => {
     ['Primer nombre', 'firstGivenName'],
     ['Segundo nombre', 'middleName'],
     ['Correo electrónico', 'email'],
+    ['Your email (we never share it with partners)', 'email'],
+    ['Tu correo (no lo compartimos con amigos)', 'email'],
+    ['Referencias de entrega (ejemplo: frente a la casa del vecino)', 'references'],
     ['Dirección de correo electrónico', 'email'],
     ['Teléfono celular', 'phone'],
     ['CURP', 'curp'],
@@ -62,17 +65,13 @@ describe('one field at a time', () => {
     'Your friend’s phone number',
     'Correo de tu amiga',
     'Teléfono del compañero de trabajo',
-    'Nombre de otro participante',
     'Correo electrónico de otra persona',
-    'Nombre del hermano',
     'Correo de la hija',
     'Email of another person',
     'Parent email',
     'Guardian phone',
     'Colleague email',
-    'Partner name',
     'Sibling email',
-    'Nombre de tu pareja',
     'Nombre de la empresa',
     'Teléfono de emergencia',
     'Estado civil',
@@ -84,6 +83,18 @@ describe('one field at a time', () => {
     'Referencia de pago',
   ])('%s is left alone', (label) => expect(kinds(label)).toEqual([null]));
 });
+
+test.each([
+  'Correo de tus padres', 'Email de tus madres', 'Roommate email', 'Correo de mi vecino',
+  'Correo de otra persona', 'Correo de un amigo', 'Friend’s email', 'Mail de tu amiga',
+])('skips a third-party email even with autocomplete: %s', (label) => {
+  expect(classifyForm([field(label, { autocomplete: 'email' })])).toEqual([null]);
+});
+
+test.each(['Nombre de otro participante', 'Nombre del hermano', 'Partner name', 'Nombre de tu pareja'])(
+  'leaves a third-party name empty even with autocomplete: %s',
+  (label) => expect(classifyForm([field(label, { autocomplete: 'name' })])).toEqual([null]),
+);
 
 test('another person takes precedence over email hints without changing the user’s own fields', () => {
   const email = { autocomplete: 'email', inputType: 'email' };
