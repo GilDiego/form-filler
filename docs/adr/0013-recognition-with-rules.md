@@ -19,8 +19,8 @@ service.
 
 - A list of regular expressions in English and Spanish identifies the kind of each field. The first match is used, so
   the specific rules go first.
-- The visible text has priority. The `autocomplete` attribute and the internal name can only make a vague text more
-  precise.
+- A specific visible text has priority. The `autocomplete` attribute is used if the text is vague or has no match. The
+  internal name is used if the text is vague or absent.
 - The fields of a form are classified together. "Name", "Surname", "Number" and "References" depend on the other fields.
 - Two lists exclude fields: one for cards, passwords, codes and searches, and one for texts about another person or
   thing.

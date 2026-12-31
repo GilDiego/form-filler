@@ -18,14 +18,16 @@ The current features are described in the [PRD](PRD.md).
 
 ## Planned
 
-No change is planned.
+- **Link to report a form.** When the extension is published, a **Report** link will replace **Copy report**. It will copy
+  the report and open a form, where the user decides whether to send it
+  ([ADR 0009](adr/0009-reports-instead-of-telemetry.md)).
 
 ## Known limitations
 
 ### Recognition
 
-- **Languages.** The rules read English and Spanish. In another language, only the `autocomplete` attribute or an
-  internal name in English or Spanish identifies a field.
+- **Languages.** The rules read English and Spanish. In another language, only the `autocomplete` attribute
+  identifies a field with a visible text. The internal name identifies a field only if it has no visible text.
 - **Data of another person.** The extension omits the texts that it knows, such as "mother" or "company". It does not
   know all of them, so a field such as "Friend's email" receives the email of the user.
 - **Billing address.** The word "billing" does not identify the tax address. Without tax fields in the form, the field
@@ -36,8 +38,10 @@ No change is planned.
 
 ### Values
 
-- **Country and gender by language.** In a page that is not in English, a text field receives the name of the country in
-  Spanish.
+- **Country and gender by language.** In a page whose `lang` attribute is not English, or is missing, a text field
+  receives the name of the country in Spanish, and the extension looks for the gender in Spanish in a drawn list.
+- **Country or phone code that the user selected.** The extension cannot know whether the page or the user selected it. It
+  can replace the selection while the address or the phone of the form is empty.
 - **Phone.** The field receives only the national number. If the form has no field for the phone code, the user adds it.
 - **Gender.** A text field for the gender is not filled.
 - **Type of field.** Checkboxes, files and editors without a form element are not filled.

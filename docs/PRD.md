@@ -36,7 +36,7 @@ The product has one user, who fills forms in Chrome with their own data. It has 
 | Profile | A set of data with a name: person, Mexico, home address and tax address |
 | Kind | What a field requests, such as a given name or a postal code |
 | Hidden field | A field that is in the page but that the user cannot see |
-| Preset field | A country or a phone code that the page selected before the user |
+| Preset field | A country or a phone code that is already selected when the extension scans the page |
 | Drawn list | A list that the page builds with buttons instead of a `<select>` element |
 
 ## User stories
@@ -76,7 +76,8 @@ As the user, I want to move my profiles to another Chrome, so that I do not type
 Acceptance criteria:
 
 - The user can export one profile or all of them to a JSON file, and import it.
-- An imported profile replaces the one with the same identifier. The others stay.
+- An imported profile replaces the one with the same identifier. The others stay, except the profiles
+  without data, which the import removes.
 - A file with another format changes nothing and shows an error.
 
 Implementation: `exportProfiles`, `parseProfiles` and `mergeProfiles` in `src/lib/profile.ts`.
@@ -88,7 +89,8 @@ As the user, I want to see what the extension will write, so that I decide befor
 Acceptance criteria:
 
 - A click on the icon scans the page and writes nothing in the fields.
-- The fields to fill are green and show their text. The others are yellow. The scripts of the page cannot read the texts
+- The fields to fill are green and show their text, except radio buttons, which show no text. The fields that the
+  extension already filled are also green. The others are yellow. The scripts of the page cannot read the texts
   ([ADR 0007](adr/0007-preview-in-a-closed-layer.md)).
 - The popup shows the number of fields to fill, their names, the fields that stay as they are, the hidden fields and the
   frames of other sites.
@@ -123,20 +125,21 @@ Acceptance criteria:
   ([ADR 0010](adr/0010-lists-drawn-by-the-page.md)).
 - The country goes first, because it can change the other fields.
 - The extension also fills drawn lists that declare their function with ARIA roles.
-- A value that does not fit in the field is not cut. The field stays empty.
+- A value that does not fit in the field is not cut, and the field stays empty. There are two exceptions: a state uses
+  its abbreviation, and a postal code loses its space or its ZIP+4 suffix, if the result fits.
 - If the page stops answering, the popup shows it and stops.
 
 Implementation: `src/entrypoints/popup/main.ts`, `src/entrypoints/page.ts` and `src/lib/list-box.ts`.
 
 ### US-007 · Undo
 
-As the user, I want to undo the last operation, so that I can correct a mistake.
+As the user, I want to undo what the extension filled, so that I can correct a mistake.
 
 Acceptance criteria:
 
-- After the operation, **Undo** appears next to the title. It is not in the place of the previous button
+- When no field is left to fill, **Undo** appears next to the title. It is not in the place of the previous button
   ([ADR 0011](adr/0011-undo-next-to-the-title.md)).
-- It empties the fields that the extension filled and restores the preset country and phone code.
+- It empties all the fields that the extension filled since the popup opened, and restores the preset country and phone code.
 - It is available until the popup closes.
 
 Implementation: `undo` in `src/entrypoints/page.ts`.
@@ -148,7 +151,8 @@ As the user, I want to know whether a page has hidden fields, so that I do not g
 Acceptance criteria:
 
 - The popup shows the number of hidden fields and explains what they are.
-- A field is hidden if it is transparent, small, outside the page, clipped or covered
+- The number does not include `type="hidden"` fields, checkboxes, search boxes and drawn lists.
+- A field is hidden if a style does not display it, or if it is transparent, small, outside the page, clipped or covered
   ([ADR 0014](adr/0014-visibility-from-the-appearance.md)).
 - The extension skips fields that its visibility check classifies as hidden.
 
