@@ -57,9 +57,25 @@ export const LIST_KINDS: ReadonlySet<Kind> = new Set<Kind>([
   'phoneCode', 'country', 'state', 'city', 'neighborhood', 'gender', 'nationality', 'birthDay', 'birthMonth', 'birthYear', 'taxRegime', 'cfdiUse',
 ]);
 
-/** Explicit relationships take precedence over autocomplete and address hints. */
-const OTHER_PERSON =
-  /\b(friends?|amig[oa]s?|padres|madres|vecin[oa]s?|neighbou?rs?|roommates?|housemates?|companer[oa]s?|colegas?|colleagues?|co ?workers?|partners?|parejas?|relatives?|parientes?|familiar(?:es)?|herman[oa]s?|siblings?|brothers?|sisters?|hij[oa]s?|children|child|sons?|daughters?|parents?|guardians?|tutora|abuel[oa]s?|grandparents?|niet[oa]s?|prim[oa]s?|cousins?|novi[oa]s?|boyfriend|girlfriend|husband|wife|boss|manager|beneficiaries|otra persona|otr[oa] (participante|contacto|usuario|destinatari[oa])|someone else|another (person|participant|contact|user)|other person)\b/;
+const PERSON =
+  '(?:friends?|amig[oa]s?|padres|madres|moms?|mamas?|dads?|papas?|vecin[oa]s?|neighbou?rs?|roommates?|housemates?|companer[oa]s?|colegas?|colleagues?|co ?workers?|partners?|parejas?|relatives?|parientes?|familiar(?:es)?|herman[oa]s?|siblings?|brothers?|sisters?|hij[oa]s?|children|child|sons?|daughters?|parents?|guardians?|tutora|abuel[oa]s?|grandparents?|niet[oa]s?|prim[oa]s?|cousins?|novi[oa]s?|boyfriend|girlfriend|husband|wife|boss|manager|guests?|invitad[oa]s?|beneficiaries|otra persona|otr[oa] (?:participante|contacto|usuario|destinatari[oa])|alguien mas|someone else|another (?:person|participant|contact|user)|other person)';
+const THEIR_DATA =
+  '(?:e ?mail|mail|correo|(?:tele|cell ?)?phone|mobile|telefono|celular|numero|number|nombre|apellidos?|name|surname|address|direccion|domicilio|birthday|birth ?date|date of birth|fecha de nacimiento)';
+
+/**
+ * Data that belongs to another person: "friend's email", "correo de tu amiga". A person who is only
+ * mentioned ("we never share it with partners", "leave it with a neighbor") is not its owner.
+ */
+const OTHER_PERSON = new RegExp(
+  [
+    `\\b${PERSON}(?: s)?(?: (?:work|home|full|first|last|cell|mobile|contact))? ${THEIR_DATA}\\b`,
+    `\\b${THEIR_DATA}(?: (?:electronico|completo|celular|movil|address|number))?(?: (?:de|del|of))(?: (?:el|la|los|las|un|una|mis?|tus?|sus?|a|an|the|my|your|otr[oa]))? ${PERSON}\\b`,
+    `^(?:(?:de|del|of|for|para) )?(?:(?:el|la|un|una|mi|tu|su|a|an|the|my|your) )?${PERSON}$`,
+  ].join('|'),
+);
+
+/** The parts of a text, so that the end of one sentence and the start of the next are not read together. */
+const partsOf = (text: string) => text.split(/[.;:()[\]\n\u2013\u2014]+/).map(normalize).filter(Boolean);
 
 /** Data about someone or something else. */
 const SOMEONE_ELSE =
@@ -176,22 +192,10 @@ function classifyLoose(field: FieldText): LooseKind | null {
   // An id like "user[name]" says little when the person can read "Nombre".
   const hasVisibleText = field.visible.some((text) => normalize(text));
   const meaningful = hasVisibleText ? field.visible : field.internal;
-  // Examples and privacy notices can mention someone who does not own the requested data.
-  const labels = meaningful.map((text) => {
-    const normalized = normalize(text);
-    const notice = /\b(?:we (?:never|will not|do not) (?:sell or )?share|never shared|not shared)(?: it| (?:your|this)(?: personal)? (?:data|information|info|details|e ?mail(?: address)?))? with\b|\b(?:no (?:lo |la )?compartimos|no se comparten?)(?: (?:tus?|sus?|estos|esta)(?: datos(?: personales)?| informacion(?: personal)?| correo| email))? con\b/;
-    const primary = normalized.split(notice)[0]?.trim();
-    if (primary !== undefined && primary !== normalized) {
-      if (primary && firstMatch([primary])) return primary;
-      if (!primary && firstMatch(meaningful)) return '';
-    }
-    const address = normalized.split(/\b(?:por ejemplo|ejemplo|for example|example)\b/)[0]?.trim();
-    return address && (ADDRESS_REFERENCES.test(address) || SOME_REFERENCE.test(address)) ? address : normalized;
-  });
-  if (labels.some((text) => OTHER_PERSON.test(text))) return null;
   // "Referencias" often comes with an example like "in front of the school".
   const aboutTheAddress = meaningful.map(normalize).some((text) => ADDRESS_REFERENCES.test(text) || SOME_REFERENCE.test(text));
-  if (!aboutTheAddress && labels.some((text) => SOMEONE_ELSE.test(text))) return null;
+  if (!aboutTheAddress && meaningful.flatMap(partsOf).some((text) => OTHER_PERSON.test(text))) return null;
+  if (!aboutTheAddress && meaningful.some((text) => SOMEONE_ELSE.test(normalize(text)))) return null;
 
   const auto = tokens.map((token) => AUTOCOMPLETE[token]).find(Boolean) ?? null;
   const shown = firstMatch(field.visible);

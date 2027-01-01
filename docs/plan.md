@@ -28,7 +28,8 @@ The current features are described in the [PRD](PRD.md).
 
 - **Languages.** The rules read English and Spanish. In another language, only the `autocomplete` attribute
   identifies a field with a visible text. The internal name identifies a field only if it has no visible text.
-- **Data of another person.** Recognition depends on the words attached to a field. A generic "Email" label
+- **Data of another person.** Recognition depends on the words attached to a field, and the extension does not know
+  every word for a relationship. A generic "Email" label
   under a separate heading about a friend can still receive the email address of the user.
 - **Billing address.** The word "billing" does not identify the tax address. Without tax fields in the form, the field
   receives the home address.
