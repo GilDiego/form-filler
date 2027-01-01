@@ -179,7 +179,7 @@ function classifyLoose(field: FieldText): LooseKind | null {
   // Examples and privacy notices can mention someone who does not own the requested data.
   const labels = meaningful.map((text) => {
     const normalized = normalize(text);
-    const notice = /\b(?:we (?:never|will not|do not) (?:sell or )?share|never shared|not shared)(?: it)? with\b|\b(?:no (?:lo |la )?compartimos|no se comparte) con\b/;
+    const notice = /\b(?:we (?:never|will not|do not) (?:sell or )?share|never shared|not shared)(?: it| (?:your|this)(?: personal)? (?:data|information|info|details|e ?mail(?: address)?))? with\b|\b(?:no (?:lo |la )?compartimos|no se comparten?)(?: (?:tus?|sus?|estos|esta)(?: datos(?: personales)?| informacion(?: personal)?| correo| email))? con\b/;
     const primary = normalized.split(notice)[0]?.trim();
     if (primary !== undefined && primary !== normalized) {
       if (primary && firstMatch([primary])) return primary;
