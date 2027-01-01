@@ -57,6 +57,26 @@ export const LIST_KINDS: ReadonlySet<Kind> = new Set<Kind>([
   'phoneCode', 'country', 'state', 'city', 'neighborhood', 'gender', 'nationality', 'birthDay', 'birthMonth', 'birthYear', 'taxRegime', 'cfdiUse',
 ]);
 
+const PERSON =
+  '(?:friends?|amig[oa]s?|padres|madres|moms?|mamas?|dads?|papas?|vecin[oa]s?|neighbou?rs?|roommates?|housemates?|companer[oa]s?|colegas?|colleagues?|co ?workers?|partners?|parejas?|relatives?|parientes?|familiar(?:es)?|herman[oa]s?|siblings?|brothers?|sisters?|hij[oa]s?|children|child|sons?|daughters?|parents?|guardians?|tutora|abuel[oa]s?|grandparents?|niet[oa]s?|prim[oa]s?|cousins?|novi[oa]s?|boyfriend|girlfriend|husband|wife|boss|manager|beneficiaries|otra persona|otr[oa] (?:participante|contacto|usuario|destinatari[oa])|alguien mas|someone else|another (?:person|participant|contact|user)|other person)';
+const THEIR_DATA =
+  '(?:e ?mail|mail|correo|(?:tele|cell ?)?phone|mobile|telefono|celular|numero|number|nombre|apellidos?|name|surname|address|direccion|domicilio|birthday|birth ?date|date of birth|fecha de nacimiento)';
+
+const ANY_PERSON = new RegExp(`\\b${PERSON}\\b`);
+/** "Friend's email", "correo de tu amiga". */
+const PERSON_WITH_DATA = new RegExp(
+  `\\b${PERSON}(?: s)? ${THEIR_DATA}\\b|\\b${THEIR_DATA}(?: electronico)? (?:de|del|of)(?: (?:el|la|un|una|mi|tu|su|a|my|your|otr[oa]))? ${PERSON}\\b`,
+);
+/** A sentence or a place that only mentions someone: "we never share it with partners", "Colonia Hermanos Serdán". */
+const MENTION =
+  /\b(shar(e|es|ed|ing)|sells?|sold|compart\w+|vend(e|emos|eremos)|see|ven|vera|veran|calls?|contact you|llamara?n?|leave|dejar|deja|dejalo)\b|^(calle|colonia|avenida|street)\b/;
+
+/** Whether the field asks for data of another person, and not only mentions one. In doubt, it does. */
+const isAboutAnother = (text: string) => ANY_PERSON.test(text) && (!MENTION.test(text) || PERSON_WITH_DATA.test(text));
+
+/** The parts of a text, so that the end of one sentence and the start of the next are not read together. */
+const partsOf = (text: string) => text.split(/[.;:()[\]\n\u2013\u2014]+/).map(normalize).filter(Boolean);
+
 /** Data about someone or something else. */
 const SOMEONE_ELSE =
   /\b(padre|madre|father|mother|tutor|conyuge|esposo|esposa|spouse|beneficiari[oa]|beneficiary|referencia|reference|emergencia|emergency|mascota|pet|empresa|company|compania|escuela|school|usuario|username|user name|user id|login|banco|bank|producto|product|archivo|file|destinatario|recipient|jefe|supervisor)\b/;
@@ -174,6 +194,7 @@ function classifyLoose(field: FieldText): LooseKind | null {
   const meaningful = hasVisibleText ? field.visible : field.internal;
   // "Referencias" often comes with an example like "in front of the school".
   const aboutTheAddress = meaningful.map(normalize).some((text) => ADDRESS_REFERENCES.test(text) || SOME_REFERENCE.test(text));
+  if (!aboutTheAddress && meaningful.flatMap(partsOf).some(isAboutAnother)) return null;
   if (!aboutTheAddress && meaningful.some((text) => SOMEONE_ELSE.test(normalize(text)))) return null;
 
   const auto = tokens.map((token) => AUTOCOMPLETE[token]).find(Boolean) ?? null;

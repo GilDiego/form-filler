@@ -23,6 +23,26 @@ describe('one field at a time', () => {
     ['Primer nombre', 'firstGivenName'],
     ['Segundo nombre', 'middleName'],
     ['Correo electrónico', 'email'],
+    ['Your email (we never share it with partners)', 'email'],
+    ['Your email (never shared with partners)', 'email'],
+    ['Your email (we never sell or share it with partners)', 'email'],
+    ['Tu correo (no se comparte con amigos)', 'email'],
+    ['Tu correo (no lo compartimos con amigos)', 'email'],
+    ['Tu correo (no compartimos tus datos con socios ni amigos)', 'email'],
+    ['Tu correo (no compartimos tu información personal con amigos)', 'email'],
+    ['Your email (we never share your data with partners or friends)', 'email'],
+    ['Your email (we do not share your email address with friends)', 'email'],
+    ['Your email (we don’t share your data with partners or friends)', 'email'],
+    ['Your email (your friends will not see this)', 'email'],
+    ['We don’t share it with partners. Email', 'email'],
+    ['Tu correo (nunca compartimos tus datos con amigos)', 'email'],
+    ['Tu correo (no compartiremos tu correo electrónico con socios ni amigos)', 'email'],
+    ['Phone (your manager will call you)', 'phone'],
+    ['Guest phone number', 'phone'],
+    ['Colonia Hermanos Serdán', 'neighborhood'],
+    ['Delivery instructions (e.g. leave with a neighbor)', 'references'],
+    ['Indicaciones de entrega (ej. dejar con el vecino)', 'references'],
+    ['Referencias de entrega (ejemplo: frente a la casa del vecino)', 'references'],
     ['Dirección de correo electrónico', 'email'],
     ['Teléfono celular', 'phone'],
     ['CURP', 'curp'],
@@ -58,6 +78,36 @@ describe('one field at a time', () => {
     'Buscar por nombre',
     'Nombre de usuario',
     'Nombre de la madre',
+    "Friend's email",
+    'Your friend’s phone number',
+    'Correo de tu amiga',
+    'Teléfono del compañero de trabajo',
+    'Correo electrónico de otra persona',
+    'Correo de la hija',
+    'Email of another person',
+    'Parent email',
+    'Guardian phone',
+    'Colleague email',
+    'Sibling email',
+    'CURP del hijo',
+    'Child’s CURP',
+    'RFC de tu pareja',
+    'Apellido paterno del hijo',
+    'Sexo del hijo',
+    'Child’s DOB',
+    'Partner’s nationality',
+    'Friend 1 email',
+    'Friend’s personal email',
+    'Refer a friend (email)',
+    'Recomienda a un amigo: correo',
+    'Email a friend',
+    'Correo electrónico de tu mejor amigo',
+    'Correos de tus amigos',
+    'Mom’s email',
+    'Correo de tu papá',
+    'Correo de alguien más',
+    'Email (friend)',
+    'We never share your data with partners. Friend’s email',
     'Nombre de la empresa',
     'Teléfono de emergencia',
     'Estado civil',
@@ -68,6 +118,35 @@ describe('one field at a time', () => {
     'Nombre de la referencia',
     'Referencia de pago',
   ])('%s is left alone', (label) => expect(kinds(label)).toEqual([null]));
+});
+
+test.each([
+  'Correo de tus padres', 'Email de tus madres', 'Roommate email', 'Correo de mi vecino',
+  'Please provide, for example, a friend’s email',
+  'Correo de otra persona', 'Correo de un amigo', 'Friend’s email', 'Mail de tu amiga',
+])('skips a third-party email even with autocomplete: %s', (label) => {
+  expect(classifyForm([field(label, { autocomplete: 'email' })])).toEqual([null]);
+});
+
+test.each(['Nombre de otro participante', 'Nombre del hermano', 'Partner name', 'Nombre de tu pareja'])(
+  'leaves a third-party name empty even with autocomplete: %s',
+  (label) => expect(classifyForm([field(label, { autocomplete: 'name' })])).toEqual([null]),
+);
+
+test('another person takes precedence over email hints without changing the user’s own fields', () => {
+  const email = { autocomplete: 'email', inputType: 'email' };
+  expect(classifyForm([
+    field('Your email', email),
+    field('', { ...email, visible: ['Your email', 'We never share it with partners'] }),
+    field('', { ...email, visible: ['Email', 'We never share your friend’s email'] }),
+    field('', { ...email, visible: ['Email', 'We do not share your colleague’s email with anyone'] }),
+    field('', { ...email, visible: ['Email', 'No compartimos el correo de tu amigo'] }),
+    field("Friend's email", email),
+    field('', { ...email, internal: ['friendEmail'] }),
+    field('Tu correo electrónico', email),
+    field('Correo de tu compañero', email),
+    field('Family name', { autocomplete: 'family-name' }),
+  ])).toEqual(['email', 'email', null, null, null, null, null, 'email', null, 'surnames']);
 });
 
 describe('the neighbours decide', () => {
